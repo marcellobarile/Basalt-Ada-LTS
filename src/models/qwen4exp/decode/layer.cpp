@@ -419,9 +419,11 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
         if (pooled_grouped) {
             st.idx_pooled = (float*) (grp->arena->array((size_t) grp->pooled) + (uint64_t) pooled_tenant * row);
             st.idx_pooled_stride = s.idx_dim * grp->layers;
+            st.idx_pooled_arena = grp->arena;
         } else {
             st.idx_pooled = (float*) a->array(n_own);
             st.idx_pooled_stride = s.idx_dim;
+            st.idx_pooled_arena = a;
         }
         if (share_rope == nullptr) {
             st.cos_tab = (float*) a->array(rope_at);
@@ -639,6 +641,7 @@ void qsa_set_kv_group(QsaKvGroup* group) { g_kv_group = group; }
 void qsa_state_release(QsaState& st) {
     delete st.kv_arena;
     st.kv_arena = nullptr;
+    st.idx_pooled_arena = nullptr;
     if (st.host_step != nullptr) { cudaFreeHost(st.host_step); st.host_step = nullptr; }
     if (st.host_pos != nullptr) { cudaFreeHost(st.host_pos); st.host_pos = nullptr; }
     if (st.host_pinned != nullptr) {
@@ -691,7 +694,7 @@ void qsa_state_zero(const QsaState& st, const ModelGeometry& g, void* stream) {
     cudaMemsetAsync(st.idx_tail, 0, (size_t) (s.idx_block - 1) * s.idx_dim * 4, cs);
     cudaMemsetAsync(st.idx_dead, 0, (size_t) s.idx_dim * 4, cs);
     // elastic: the pooled rows of the backed pages and the spare rows past them (mapping more zeroes the rest)
-    const KvArena* pooled_in = st.idx_pooled_stride != s.idx_dim ? st.kv_group : st.kv_arena;   // the range backing them
+    const KvArena* pooled_in = st.idx_pooled_arena;   // the elastic range backing idx_pooled, if any
     const int64_t pooled_rows =
         pooled_in != nullptr ? std::min(st.idx_pooled_rows, pooled_in->cells() / s.idx_block + 2) : st.idx_pooled_rows;
     cudaMemset2DAsync(st.idx_pooled, (size_t) st.idx_pooled_stride * 4, 0, (size_t) s.idx_dim * 4, (size_t) pooled_rows, cs);

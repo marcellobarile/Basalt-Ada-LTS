@@ -252,6 +252,51 @@ void run_format(const char* name, bool int8, bool q4, bool hybrid, int dst_dev, 
     session_release(ss);
     cudaFree(sb);
 }
+
+void check_single_qsa_layer_clear() {
+    // Regression (#4419): a layer-split stage with a single QSA layer has idx_pooled_stride == idx_dim even when
+    // idx_pooled lives in the session's shared kv_group arena. Clearing must bound rows by idx_pooled_arena, not
+    // kv_arena (which for a session is the RoPE arena and for a slot is null).
+    const ModelGeometry g;
+    constexpr int64_t K = 10, max_cells = 262144, elastic_base = 4096;
+    cudaSetDevice(0);
+    qsa_set_kv_int8(false);
+    qsa_set_kv_fp4(false);
+    qsa_set_kv_hybrid(false);
+    qsa_set_kv_k8v5(false);
+    qsa_set_kv_resident(0);
+    cudaStream_t st = nullptr;
+    CHECK(cudaStreamCreate(&st) == cudaSuccess);
+    for (const auto [lo, hi] : std::vector<std::pair<int64_t, int64_t>>{{0, 6}, {46, 48}}) {
+        qsa_set_kv_elastic(elastic_base);
+        SessionState ss, slot;
+        void* sb = nullptr;
+        void* slb = nullptr;
+        const uint64_t sbytes = session_bytes(g, max_cells, K, lo, hi);
+        CHECK(cudaMalloc(&sb, sbytes) == cudaSuccess && session_init(g, max_cells, K, sb, ss, lo, hi) > 0);
+        const QsaState& sq = ss.qsa_states[ss.qsa_primary()];
+        CHECK(ss.qsa_alloc == 1 && sq.kv_group != nullptr && sq.idx_pooled_arena == sq.kv_group);
+        cudaGetLastError();
+        session_zero(ss, g, nullptr, st);
+        CHECK(cudaGetLastError() == cudaSuccess && cudaStreamSynchronize(st) == cudaSuccess);
+
+        const uint64_t slbytes = slot_state_bytes(g, max_cells, lo, hi);
+        CHECK(cudaMalloc(&slb, slbytes) == cudaSuccess && slot_state_init(g, max_cells, K, slb, slot, ss, lo, hi) > 0);
+        const QsaState& lq = slot.qsa_states[slot.qsa_primary()];
+        CHECK(slot.qsa_alloc == 1 && lq.kv_group != nullptr && lq.kv_arena == nullptr && lq.idx_pooled_arena == lq.kv_group);
+        cudaGetLastError();
+        slot_state_zero(slot, g, st);
+        CHECK(cudaGetLastError() == cudaSuccess && cudaStreamSynchronize(st) == cudaSuccess);
+
+        qsa_set_kv_elastic(0);
+        session_release(slot);
+        cudaFree(slb);
+        session_release(ss);
+        cudaFree(sb);
+    }
+    cudaStreamDestroy(st);
+    std::printf("prompt_split_state_test: single-QSA-layer elastic clear: %s\n", g_fail ? "FAILED" : "ok");
+}
 }  // namespace
 
 int main() {
@@ -260,6 +305,7 @@ int main() {
         std::printf("prompt_split_state_test: no GPU, skipped\n");
         return 77;
     }
+    check_single_qsa_layer_clear();
     for (int dev : {0, n > 1 ? 1 : 0}) {
         run_format("fp16", false, false, false, dev);
         run_format("int8", true, false, false, dev);
