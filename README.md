@@ -1,4 +1,4 @@
-﻿# Basalt-RTX40
+# Basalt-RTX40
 
 ### High-performance local AI inference for NVIDIA RTX 40-Series GPUs.
 
@@ -124,7 +124,7 @@ details.
 
 Preliminary measurements on a GeForce RTX 4070 SUPER found a 9.9% reduction
 in Mistral 5 warm first-token time across six prompt sizes. The three
-medium sizes improved 24.7%; two longer sizes regressed 6â€“14%. Qwen4's
+medium sizes improved 24.7%; two longer sizes regressed 6 to 14%. Qwen4's
 automatic cutoff remained at 32 in a small check and measured within run
 variation of a fixed 32-token cutoff. Prompt mix and expert-cache history
 affect these results. See the [benchmark data and method](docs/benchmarks/adaptive-short-read/benchmark.md).
