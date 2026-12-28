@@ -204,7 +204,7 @@ jobs:
           printf '%s\n' "$SIGN_KEY" > "$key"
           unset SIGN_KEY
           minisign -S -s "$key" -m release.json -x release.json.minisig -t "basalt $TAG"
-          minisign -Vm release.json -P "$PUBLIC_KEY"
+          minisign -Vm release.json -x release.json.minisig -P "$PUBLIC_KEY"
       - name: Attach verified assets to an empty draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

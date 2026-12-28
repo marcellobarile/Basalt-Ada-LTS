@@ -154,3 +154,27 @@ def test_release_requires_all_platforms_and_exact_scanned_zip(tmp_path):
     assert run(scanned) != 0
     (dist / package.archive_name(tag, "linux-x64")).unlink()
     assert run(rm.sha256_of(win)) != 0
+
+
+@pytest.mark.skipif(not shutil.which("minisign") or not shutil.which("bash"), reason="requires minisign and bash")
+def test_release_signs_and_verifies_the_named_signature(tmp_path):
+    root = Path(__file__).parents[1]
+    jobs = yaml.safe_load((root / ".github/workflows/release.yml").read_text())["jobs"]
+    sign = next(step for step in jobs["upload"]["steps"] if "SIGN_KEY" in step.get("env", {}))
+    # Minisign 2 defaults to .minisig2. Both the workflow and readers must use the attached .minisig.
+    secret = tmp_path / "disposable.key"
+    try:
+        subprocess.run(["minisign", "-G", "-W", "-s", secret, "-p", "test.pub"], cwd=tmp_path, check=True)
+        public = (tmp_path / "test.pub").read_text().splitlines()[-1]
+        env = dict(os.environ, SIGN_KEY=secret.read_text(), PUBLIC_KEY=public, RUNNER_TEMP=".",
+                   TAG="Basalt-RTX40-v0.3.20")
+    finally:
+        secret.unlink(missing_ok=True)
+    manifest = tmp_path / "release.json"
+    manifest.write_text('{"schema":1}')
+    subprocess.run(["bash", "-c", sign["run"]], env=env, cwd=tmp_path, check=True)
+    assert not (tmp_path / "sign.key").exists()
+    verify = ["minisign", "-Vm", "release.json", "-x", "release.json.minisig", "-P", public]
+    subprocess.run(verify, cwd=tmp_path, check=True)
+    manifest.write_text('{"schema":2}')
+    assert subprocess.run(verify, cwd=tmp_path).returncode != 0

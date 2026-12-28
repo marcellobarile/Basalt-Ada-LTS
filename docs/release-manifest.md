@@ -11,7 +11,7 @@ Neither establishes that software is safe. Stop if your security software raises
    [build from source](building.md). The original Basalt key belongs to a different project.
 2. Download `release.json`, `release.json.minisig` and your archive from the same
    [fork release](https://github.com/marcellobarile/Basalt-RTX40/releases).
-3. Run `minisign -Vm release.json -P TRUSTED_PUBLIC_KEY` with that key.
+3. Run `minisign -Vm release.json -x release.json.minisig -P TRUSTED_PUBLIC_KEY` with that key.
    Stop on any error. Check schema 1, the intended tag and its commit against the source you selected.
 4. Find the exact archive name and platform in `assets`. Compare its byte size and full SHA-256
    with the signed values. On Windows use `Get-FileHash -Algorithm SHA256 -LiteralPath .\ARCHIVE.zip`
@@ -43,11 +43,20 @@ Neither establishes that software is safe. Stop if your security software raises
 
 ## Maintainer setup
 
-Generate a dedicated [minisign](https://jedisct1.github.io/minisign/) key pair in a secure environment
-(`minisign -G -W` for unattended signing). Keep the unencrypted secret key out of Git.
+Generate a dedicated [minisign](https://jedisct1.github.io/minisign/) Ed25519 key pair in a secure
+environment for compatibility with the Ubuntu signing job. Use `minisign -G -E -W` on minisign 2
+or `minisign -G -W` on 0.12. Keep the unencrypted secret key out of Git.
 Configure the full private key file as the Actions secret `BASALT_SIGN_KEY` and its matching
 one-line public key as the variable `BASALT_SIGN_PUBLIC_KEY`. Publish the public key independently
 before distributing binaries. Restrict changes to main, tags and signing credentials.
+
+Before relying on a Windows runner image, run `tools/scan_release.ps1` on a harmless text ZIP
+there. Check for a successful update and both custom scans with unchanged engine and intelligence.
+The [hosted image configuration](https://github.com/actions/runner-images/blob/main/images/windows/scripts/build/Configure-WindowsDefender.ps1)
+disables real-time monitoring. [Custom scans with DisableRemediation](https://learn.microsoft.com/en-us/defender-endpoint/command-line-arguments-microsoft-defender-antivirus)
+ignore file exclusions and scan archives. Capture their console output because detections from
+these scans do not appear in Defender history. If the image cannot run the scans, keep uploads
+blocked until a suitable runner is available.
 
 Create the tag named in `version-rtx40.txt` at the reviewed main commit and an empty draft release
 for that tag. Dispatch the release workflow from main at that same commit. A separate Windows job runs
