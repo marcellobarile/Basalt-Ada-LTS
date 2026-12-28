@@ -392,7 +392,9 @@ class EngineSlots:
         conversation covers, as the engine matched them): one of this session's own slots whose conversation this
         prompt continues first (the longest held prefix - a conversation stays where its K/V sits), then an unowned
         slot (the longest held prefix, else an empty one, then the least recently used), then a free empty slot before
-        displacing an idle conversation of our own. Other sessions' occupied slots come last. None when none is free.
+        displacing an idle conversation of our own. Other sessions' occupied slots come last; with all slots idle and
+        owned, a new session can take an older conversation of comparable size instead of replacing a newer one for a
+        short shared start. None when none is free.
         With `pin_session` (per-request `x-session-conversations: 1`), the session stays on its own slot: waits if
         that slot is busy and reuses it on a new conversation rather than taking an unowned slot.
         A session may also continue its own latest turn checkpoint when the client omits the reply's thinking.
@@ -435,7 +437,7 @@ class EngineSlots:
                 return prefer
             return min(pool, key=lambda b: (self.slot_held[b] > 0, self.slot_used[b]))
 
-        def place(pool: list[int]) -> int:
+        def place(pool: list[int], new_session: bool = False) -> int:
             # a short shared start is not worth the longer conversation it would overwrite while a slot is empty
             # (the slot this request's last pass ended in stays its choice, and so does an unowned slot whose latest turn
             # the prompt continues: its checkpoint may only be restored there)
@@ -447,6 +449,13 @@ class EngineSlots:
             empty = [b for b in pool if self.slot_held[b] == 0]
             if empty and 0 < head * 2 < min(self.slot_held[top], size):
                 return min(empty, key=lambda b: self.slot_used[b])
+            if new_session and 0 < head * 2 < min(self.slot_held[top], size) and top not in turns and top != prefer:
+                # A short shared start can make successive new sessions replace one another while older
+                # sessions keep their slots. The shared start bounds how much more history may be displaced.
+                owner = self.slot_owner.get(top)
+                older = (b for b in pool if self.slot_owner.get(b) != owner and self.slot_used[b] < self.slot_used[top]
+                         and self.slot_held[b] <= self.slot_held[top] + head)
+                return min(older, key=lambda b: self.slot_used[b], default=top)
             return top
 
         mine = [b for b in free if session is not None and self.slot_owner.get(b) == session]
@@ -466,7 +475,8 @@ class EngineSlots:
             empty = [b for b in free if self.slot_held[b] == 0]
             if empty:
                 return min(empty, key=lambda b: (self.slot_owner.get(b) != session, self.slot_used[b]))
-        return place(mine or free)
+        new_session = session is not None and not mine and len(free) == len(self.slot_order)
+        return place(mine or free, new_session=new_session)
 
     def stamp_slot(self, stamps, slot: int) -> None:
         """A request's pass ended in `slot` (which `_hold` just updated): the next pass finds its conversation there.
