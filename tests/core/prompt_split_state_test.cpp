@@ -267,7 +267,7 @@ void check_single_qsa_layer_clear() {
     qsa_set_kv_resident(0);
     cudaStream_t st = nullptr;
     CHECK(cudaStreamCreate(&st) == cudaSuccess);
-    for (const auto [lo, hi] : std::vector<std::pair<int64_t, int64_t>>{{0, 6}, {46, 48}}) {
+    for (const auto& [lo, hi] : std::vector<std::pair<int64_t, int64_t>>{{0, 6}, {46, 48}}) {
         qsa_set_kv_elastic(elastic_base);
         SessionState ss, slot;
         void* sb = nullptr;
