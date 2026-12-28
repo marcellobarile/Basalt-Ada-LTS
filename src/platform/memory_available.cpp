@@ -567,14 +567,14 @@ std::atomic<RamLevel> g_guard_level{RamLevel::Ok};
 std::atomic<uint64_t> g_guard_floor{0};
 std::atomic<uint64_t> g_guard_drops{0};
 RamGuardEpoch g_guard_epoch;
-std::mutex g_guard_mu;   // the reading behind the level
+std::mutex& g_guard_mu = *new std::mutex;   // never destroyed: the guard's thread runs until the process is gone
 uint64_t g_guard_avail = 0;
 uint64_t g_guard_sample_floor = 0;
 bool g_guard_cgroup = false;
 bool g_guard_commit = false;
 std::atomic<bool> g_guard_commit_low{false};
 MemoryStalls g_guard_stalls;
-std::mutex g_judge_mu;   // one judgement at a time: the guard's thread, or an unpause
+std::mutex& g_judge_mu = *new std::mutex;   // one judgement at a time: the guard's thread, or an unpause; never destroyed
 RamLevel g_judged = RamLevel::Ok;   // the level the last judgement left (under g_judge_mu)
 BelowFloorClock g_below;            // how long the reading has been below the floor (under g_judge_mu)
 
@@ -638,7 +638,7 @@ void guard_judge(const HostMemory& hm, bool have_hm, uint64_t fallback_avail = 0
 #if defined(_WIN32)
 constexpr uint64_t kReclaimLead = 1ull << 30;       // how far above the floor the guard gives the view back
 constexpr uint64_t kReclaimChunk = 256ull << 20;    // bytes given back per lock hold
-std::mutex g_reclaim_mu;                            // held per chunk, so a withdrawn view is not touched afterwards
+std::mutex& g_reclaim_mu = *new std::mutex;         // held per chunk, so a withdrawn view is not touched afterwards; never destroyed
 const void* g_reclaim_base = nullptr;
 uint64_t g_reclaim_bytes = 0;
 
