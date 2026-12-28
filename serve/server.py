@@ -333,9 +333,9 @@ def drop_sidecar_vision(cfg: dict) -> None:
     del cfg["vision"]
 
 
-def engine_echo(engine):
+def engine_echo(engines):
     """The tail callback that repeats the engine log's warnings and errors (and the indented lines of an error's
-    report) in the server window once the engine is ready; what it wrote while loading is the load bars' business."""
+    report) in the server window once any writer of this log is ready. Unloaded engines retain known_ctx."""
     level = LevelReader()
     in_err_block = False
 
@@ -350,12 +350,26 @@ def engine_echo(engine):
         else:
             in_err_block = False
             echo = lvl == WARN
-        if echo and getattr(engine, "known_ctx", 0) > 0 and not engine.loading and end_pos > getattr(engine, "log_ready_pos", 0):
+        if echo and any(getattr(e, "known_ctx", 0) > 0 and not e.loading and not getattr(e, "unloaded", False)
+                        and end_pos > getattr(e, "log_ready_pos", 0) for e in engines):
             out = getattr(sys.stdout, "_stream", sys.stdout)
             out.write(text.rstrip() + "\n")
             out.flush()
 
     return echo_engine_line
+
+
+def follow_engine_log(logs, writers: dict, path: str, engine) -> None:
+    """The registration thread adds each accepted engine to the single tail for its log."""
+    key = os.path.normcase(os.path.abspath(path))
+    if key in writers:
+        writers[key].append(engine)
+        return
+    writers[key] = [engine]
+    print(f"[server] engine log: {path}", flush=True)
+    threading.Thread(target=tail_file, args=(logs, path, "eng"),
+                     kwargs={"on_line": engine_echo(writers[key]),
+                             "skip": lambda line: load_progress(line) is not None}, daemon=True).start()
 
 
 def debug_gap_words(debug: bool, known, margs: list[str]) -> list[str]:
@@ -464,13 +478,7 @@ def build_model(a, cfg: dict, logs, multi: bool, known) -> Service:
         gwarn_words = debug_gap_words(a.debug, known, margs) + debug_trace_words(a.debug, known, margs)
         # always built unloaded: the load itself is the lazy path's, started by the caller instead of by a request
         engine = ProcessEngine(cfg["engine_bin"], margs + gwords + gwarn_words, log=cfg.get("log"), env=env, lazy=True)
-        if cfg.get("log"):                              # follow the engine's log file
-            print(f"[server] engine log: {cfg['log']}", flush=True)
-            echo_engine_line = engine_echo(engine)
-            threading.Thread(target=tail_file, args=(logs, cfg["log"], "eng"),
-                             kwargs={"on_line": echo_engine_line,
-                                     "skip": lambda line: load_progress(line) is not None}, daemon=True).start()
-        else:
+        if not cfg.get("log"):
             ProcessEngine.stderr_sink = lambda line: logs.add("eng", line)
         if isinstance(vision, EngineVision):
             vision.attach(engine)
@@ -784,6 +792,7 @@ def main() -> int:
         from serve.totals import totals_path_of, totals_path_for_model, totals_reset_file
         pricing_cli = getattr(a, "pricing_cli", set())
         totals_owner: dict[str, str] = {}
+        log_writers = {}
         for i in ok:
             if stopped.is_set():
                 return
@@ -825,7 +834,9 @@ def main() -> int:
                         print(tagged("totals", f"reset {s.model}, previous saved to {prev}"), flush=True)
                 s.totals_path = tp
                 s.load_totals(pricing_cli)
-            for replica in replicas:
+            for replica, cfg in zip(replicas, configs):
+                if not a.mock_engine and cfg.get("log"):
+                    follow_engine_log(logs, log_writers, cfg["log"], replica.engine)
                 replica.start_idle_unload(unloader=lambda idle_for=None, r=replica: router.unload(r, idle_for=idle_for))
                 replica.start_idle_sleep(announce=not shared_sleep, name=s.model if multi else None)
                 replica.on_loaded = announcer(replica, m)

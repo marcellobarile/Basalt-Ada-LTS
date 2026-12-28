@@ -68,7 +68,7 @@ class ConsoleStyling(unittest.TestCase):
         tee = TeeStream(ColorStream.wrap(out), logs, "srv")
         engine = SimpleNamespace(loading=False, known_ctx=4096, log_ready_pos=10)
         with redirect_stdout(tee):
-            cb = engine_echo(engine)
+            cb = engine_echo([engine])
             for line in ("basalt serve: warning: slow", "basalt serve: error: stall", "  pool: 0 waiting",
                          "basalt serve: info: fine"):
                 cb(line, 100)

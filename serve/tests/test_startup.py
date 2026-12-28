@@ -364,6 +364,31 @@ class BackgroundChecks(unittest.TestCase):
         self.assertIsNone(server.plan_of(self.a(mock_engine=True), [], []))
 
 
+class EngineLogTail(unittest.TestCase):
+    def test_one_tail_per_log_per_server(self):
+        logs, writers = server.LogBuffer(), {}
+        first = mock.Mock(known_ctx=4096, unloaded=True, loading=False, log_ready_pos=0)
+        second = mock.Mock(known_ctx=4096, unloaded=False, loading=True, log_ready_pos=50)
+        with mock.patch.object(threading, "Thread") as thread:
+            server.follow_engine_log(logs, writers, "engine.log", first)
+            server.follow_engine_log(logs, writers, "./engine.log", second)
+            thread.assert_called_once()
+            echo = thread.call_args.kwargs["kwargs"]["on_line"]
+            warning = "basalt serve: warning: slow"
+            with mock.patch.object(sys, "stdout", io.StringIO()) as out:
+                echo(warning, 100)  # first unloaded, second loading
+                second.loading = False
+                echo(warning, 50)   # already printed at startup
+                self.assertEqual(out.getvalue(), "")
+                echo(warning, 100)
+                first.unloaded = False
+                echo(warning, 200)  # two ready writers still echo once
+                self.assertEqual(out.getvalue(), (warning + "\n") * 2)
+            server.follow_engine_log(logs, writers, "other.log", first)
+            server.follow_engine_log(server.LogBuffer(), {}, "engine.log", first)
+            self.assertEqual(thread.call_count, 3)
+
+
 class Lazily(unittest.TestCase):
     def test_the_tokenizer_and_template_are_built_by_the_first_use_and_once(self):
         made = []

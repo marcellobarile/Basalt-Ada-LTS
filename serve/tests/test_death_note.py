@@ -158,7 +158,7 @@ class EngineEcho(unittest.TestCase):
     def echo(self, engine, lines, pos=100):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            cb = engine_echo(engine)
+            cb = engine_echo([engine])
             for line in lines:
                 cb(line, pos)
         return out.getvalue()
