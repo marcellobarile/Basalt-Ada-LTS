@@ -127,10 +127,6 @@ struct Options : CommonOptions {
     /// swap `kSatBoost` times as many.
     int adapt_swaps = model::flag_default::adapt_swaps;
     bool adapt_swaps_given = false;   // --adapt-swaps on the command line
-    /// --serve: a text part of the prompt of at most N tokens (a chat message, the assistant header, a short tool
-    /// result) goes through the verify windows, S tokens at a time, instead of the batched prompt path (0 = always
-    /// the batched path)
-    int64_t short_read = model::flag_default::short_read;
     /// A control vector on the residual stream (basalt/kernels/cvec.hpp), with llama.cpp's flags: the
     /// `experimental-speed-projection` profile passes `--control-vector-scaled FILE:1.0 --control-vector-layer-range
     /// 4 44 --cvec-mode project --cvec-dir per-layer`.  None by default; --serve switches a loaded one per request.

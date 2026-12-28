@@ -320,12 +320,12 @@ class TestGreedyIdentity(unittest.TestCase):
             self.assertEqual(gi.arch_fixtures(bench, arch), bench, arch)
 
     def test_slots_flags_follow_the_flag_table(self):
-        """--short-read is Flash-Next's; a model the table does not list it for is never started with it."""
+        """Only architectures that expose the window cutoff get the slots override."""
         slots = gi.PINNED + gi.BASE_SLOTS
         self.assertIn("--short-read", gi.for_arch(slots, "qwen4exp"))
         for arch in ("mistral5", "deepseek41", None):
             got = gi.for_arch(slots, arch)
-            self.assertNotIn("--short-read", got, arch)
+            self.assertEqual("--short-read" in got, arch == "mistral5", arch)
             self.assertNotIn("--adapt-swaps", got, arch)
             self.assertEqual(got[got.index("--max-running") + 1], str(gi.SLOTS), arch)
 

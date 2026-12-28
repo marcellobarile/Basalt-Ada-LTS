@@ -6,6 +6,7 @@
 #include "basalt/core/device_copy.hpp"
 #include "basalt/core/expert_tier.hpp"
 #include "basalt/core/gpu_mem_info.hpp"
+#include "basalt/log.hpp"
 #include "models/mistral5/experts.hpp"
 #include "models/mistral5/pass_plan.hpp"
 #include "models/mistral5/prompt.hpp"
@@ -152,11 +153,9 @@ int Session::prefill_alone_rows() const {
 
 int Session::prefill_alone_min_rows() const { return prefill_alone_rows() > kGridRows ? PromptPath::kTailRides + 1 : 0; }
 
-// The rows from which a read runs as a chunk rather than windows: a chunk copies in every expert the card lacks (about
-// a second when most are off it, the time of some 300 rows in windows), so with experts off the card from kCopiedFrom.
+// The same inclusive limit governs whole reads, final tails and the staging reservation.
 int Session::chunk_from() const {
-    constexpr int kCopiedFrom = 320;
-    return m_.experts_off() ? kCopiedFrom : 2 * kRows;
+    return read_tuner_.limit(short_read_rows(m_.flags().short_read, m_.experts_off(), kRows));
 }
 
 // The bytes the expert copies a lend closed need to open again, before a read that runs as chunks: the server's idle
@@ -192,6 +191,11 @@ model::Result Session::prefill_chunk(const model::PrefillRequest& r) {
     } stop_scope{stop_};
     stop_ = r.stop ? &r.stop : nullptr;
     if (!settle(r.pos, err)) return {model::Status::Error, "mistral5: " + err};
+    using Tuner = model::ShortReadTuner;
+    constexpr int initial = short_read_rows(-1, true, kRows);
+    const bool sample = m_.flags().short_read < 0 && !m_.flags().reproducible && m_.slots() == 1 &&
+                        m_.experts_off() && !prompt_->began() && Tuner::nearby(r.n_tokens, initial);
+    const auto start = sample ? Tuner::Clock::now() : Tuner::Clock::time_point{};
     hist_.resize((size_t) std::min<int64_t>(r.pos, (int64_t) hist_.size()));
     m_.draft_ctx(r.tokens, r.n_tokens, -1, stream_);   // the prompt's tokens the draft vocabulary lacks
     int done = 0;
@@ -253,6 +257,12 @@ model::Result Session::prefill_chunk(const model::PrefillRequest& r) {
     if (done == r.n_tokens) {
         stale_ = false;
         cells_valid_ = r.pos + done;
+        // A failed buffer reservation forces windows irrespective of length.
+        if (sample && !windows) {
+            const double ms = std::chrono::duration<double, std::milli>(Tuner::Clock::now() - start).count();
+            if (read_tuner_.observe(initial, kRows, done, done <= chunk_from(), ms))
+                basalt::log::info("basalt mistral5", "auto short-read now %d rows", chunk_from());
+        }
     }
     return {};
 }

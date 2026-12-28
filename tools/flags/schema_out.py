@@ -65,6 +65,9 @@ def engine_value(flag: dict) -> dict:
         return {"type": "boolean"}
     if flag.get("form") == "optional":
         return {"type": ["boolean", "string", "number"]}
+    if flag.get("value") == "auto|N":
+        return {"default": "auto", "anyOf": [{"const": "auto"}, {"type": "integer", "minimum": 0},
+                                             {"type": "string", "pattern": "^[0-9]+$"}]}
     if flag.get("form") == "list":   # one value, or a list the server joins with commas (serve/config.py engine_words)
         return {"anyOf": [SCALAR, {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 1}]}
     return {"enum": flag["choices"]} if flag.get("type") == "choice" else SCALAR

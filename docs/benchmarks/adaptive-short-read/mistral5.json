@@ -1,0 +1,13 @@
+{
+    "version":  2,
+    "models":  [
+                   {
+                       "kv":  "fp8",
+                       "max-context":  4096,
+                       "short-read":  "auto",
+                       "model":  "C:\\Users\\marcello\\Documents\\models\\Mistral-5-Nano-Preview-MXFP4.basalt",
+                       "gpu":  "0"
+                   }
+               ]
+}
+

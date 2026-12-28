@@ -187,6 +187,10 @@ struct CommonOptions {
     /// again).  One is the GDN recurrence of the 36 layers, the QSA indexer tails and the PLE history (~118 MB of host
     /// RAM); the KV cache itself is positional and stays where it is.
     int prompt_cache = model::flag_default::prompt_cache;
+    /// --short-read: fresh prompt rows to read through decode windows. Each model
+    /// chooses its own cutoff unless the caller supplied a value (including zero).
+    int64_t short_read = model::flag_default::short_read;
+    bool short_read_given = false;
     /// --serve: also checkpoint a long prompt part at multiples of N tokens, its deepest ones (0 = turn boundaries only)
     int64_t prompt_cache_every = model::flag_default::prompt_cache_every;
     /// --serve: keep an earlier boundary for edits near the end of a long text read.

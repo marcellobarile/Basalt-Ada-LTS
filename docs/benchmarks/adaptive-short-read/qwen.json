@@ -1,0 +1,14 @@
+{
+    "version":  2,
+    "models":  [
+                   {
+                       "kv":  "int8",
+                       "gpu":  "0",
+                       "short-read":  "auto",
+                       "max-context":  8192,
+                       "expert-cache":  2050,
+                       "model":  "C:\\Users\\marcello\\Documents\\models\\Qwen4-35B-A3B-MXFP8.basalt"
+                   }
+               ]
+}
+

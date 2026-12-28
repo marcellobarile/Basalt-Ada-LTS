@@ -9,6 +9,20 @@
 namespace {
 using basalt::models::qwen4exp::serve::prompt_draft_kv_write;
 using basalt::models::qwen4exp::serve::prompt_store;
+using basalt::models::qwen4exp::serve::short_read_limit;
+
+// Qwen4-35B-A3B MXFP8 on a single 12 GiB card, and the boundaries of that policy.
+static_assert(short_read_limit(64, false, true, 2050, 10240, 0, 24.0, 0.6) == 32);
+static_assert(short_read_limit(64, false, true, 2560, 10240, 0, 18.0, 0.6) == 32);
+static_assert(short_read_limit(64, false, true, 2561, 10240, 0, 24.0, 0.6) == 64);
+static_assert(short_read_limit(64, false, true, 0, 10240, 0, 24.0, 0.6) == 64);
+static_assert(short_read_limit(64, false, true, 2050, 10240, 1, 24.0, 0.6) == 64);
+static_assert(short_read_limit(64, false, true, 2050, 10240, 0, 17.9, 0.6) == 64);
+static_assert(short_read_limit(64, false, true, 2050, 10240, 0, 24.0, 0.5) == 64);
+static_assert(short_read_limit(64, false, false, 2050, 10240, 0, 24.0, 0.6) == 64);
+static_assert(short_read_limit(64, true, true, 2050, 10240, 0, 24.0, 0.6) == 64);
+static_assert(short_read_limit(0, true, true, 2050, 10240, 0, 24.0, 0.6) == 0);
+static_assert(short_read_limit(48, true, true, 2050, 10240, 0, 24.0, 0.6) == 48);
 
 // A distinct prefix per prompt, with only the current store in the working buffer.
 struct Draft {

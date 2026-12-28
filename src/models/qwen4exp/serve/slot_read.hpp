@@ -6,6 +6,16 @@
 
 namespace basalt::models::qwen4exp::serve {
 
+// On the 4070 SUPER with about a fifth of the MXFP8 experts resident, a batched read
+// beats five to eight successive 8-row verifier windows. Keep the existing cutoff
+// outside the RAM-backed, fast-link case. The link class matches prefill_cpu_share_for.
+constexpr int64_t short_read_limit(int64_t current, bool given, bool single_mx8_dflash,
+                                   int64_t slots, int64_t total, int64_t on_disk, double link_gbps,
+                                   double cpu_share) {
+    if (given || !single_mx8_dflash || slots <= 0 || slots > total / 4 || on_disk != 0) return current;
+    return link_gbps >= 18.0 && cpu_share >= 0.6 ? 32 : current;
+}
+
 constexpr int prompt_store(bool batch_spec, int slot, int main_store) {
     return batch_spec ? slot : main_store;
 }

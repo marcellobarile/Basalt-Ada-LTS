@@ -218,7 +218,7 @@ model::Result Session::set_history(const int32_t* tokens, int64_t n) {
 }
 
 std::string Session::info_words() const {
-    const std::string kv = std::string("kv=") + kv_name(m_.kv_fmt());
+    const std::string kv = std::string("kv=") + kv_name(m_.kv_fmt()) + " short_read=" + std::to_string(chunk_from());
     if (m_.tp2()) return m_.tp_experts()->info_words(kv.c_str());
     core::ExpertTier* t = m_.tier();
     return core::tier_info_words({&t, 1}, kv) +

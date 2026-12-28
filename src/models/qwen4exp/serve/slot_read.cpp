@@ -205,7 +205,7 @@ int64_t Engine::slot_read(int b, const basalt::model::PrefillRequest& r, std::st
     // a short part (the new message of a chat that continues from a checkpoint, the assistant header) goes through the verify
     // windows, S tokens at a time: the batched path has a high fixed cost per run however few tokens it has, and lends slots it must
     // refill after. A part with picture rows needs the batched path, and so does one read while other slots decode in batch windows.
-    const bool window = self != nullptr && !has_mixed_images && r.n_tokens <= o.short_read &&
+    const bool window = self != nullptr && !has_mixed_images && r.n_tokens <= read_limit() &&
                         read_windows_ok(r.pos, r.pos + r.n_tokens);
     if (!mrope_host.empty() && vis_slot[(size_t) b].range != 0 &&
         !vis_ensure(b, r.pos + r.n_tokens, window, e)) {
@@ -238,9 +238,18 @@ int64_t Engine::slot_read(int b, const basalt::model::PrefillRequest& r, std::st
         }
         return ok;
     };
+    using Tuner = basalt::model::ShortReadTuner;
+    const bool sample = tune_reads_ && self && !has_mixed_images && !sp.embd_rows &&
+                        Tuner::nearby(r.n_tokens, (int) o.short_read);
+    const auto start = sample ? Tuner::Clock::now() : Tuner::Clock::time_point{};
     const bool ok = slot_read_with_mrope(window, own_table, [&](bool select) {
         if (select) vis_select(b); else vis_unselect();
     }, read_window, read_prompt);
+    if (ok && sample) {
+        const double ms = std::chrono::duration<double, std::milli>(Tuner::Clock::now() - start).count();
+        if (read_tuner_.observe((int) o.short_read, S, r.n_tokens, window, ms))
+            basalt::log::info("basalt serve", "auto short-read now %lld rows", (long long) read_limit());
+    }
     sp.should_stop = nullptr;
     read_no_split_ = false;
     committed = ok;

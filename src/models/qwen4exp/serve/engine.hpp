@@ -6,6 +6,7 @@
 #include "runtime_figures.hpp"
 #include "basalt/adapter/apply.hpp"
 #include "basalt/model/adapter.hpp"
+#include "basalt/model/short_read.hpp"
 #include "../../../program/cli/tokens.hpp"
 #include "loans.hpp"
 #include "loan_moves.hpp"
@@ -162,6 +163,7 @@ public:
     }
     int init_before_input();
     int init_after_input();
+    int64_t read_limit() const { return tune_reads_ ? read_tuner_.limit((int) o.short_read) : o.short_read; }
     /// The experts every card's cache and tier hold now: the engine's expert slots.
     int64_t gpu_slots() const;
     std::string peer_slots_sent;
@@ -710,6 +712,8 @@ private:
         solo_dpos_ = -1;
         solo_rule_slot_ = slot;
     }
+    basalt::model::ShortReadTuner read_tuner_;
+    bool tune_reads_ = false;
     std::atomic<bool> read_others_{false};   ///< the prompt read now is a slot's while other slots decode: its windows are batch windows
     bool solo_off_ = false;
     bool solo_short_noted_ = false;   ///< the first solo graph set found no room, said once

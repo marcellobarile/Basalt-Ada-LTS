@@ -486,6 +486,16 @@ class Precedence(unittest.TestCase):
         self.assertEqual(file_words, ["--spec", "7", "--max-context", "32768", "--kv", "int8"])
         self.assertEqual(cli_words, ["--spec", "5", "--kv", "fp16", "--resident-experts"])
 
+    def test_short_read_per_model(self):
+        path = conf({"engine": {"short-read": 64},
+                     "models": [{"model": "a.basalt"}, {"model": "b.basalt", "short-read": 512},
+                                {"model": "c.basalt", "short-read": 0},
+                                {"model": "d.basalt", "short-read": "auto"}]})
+        settings = model_settings(build_parser(), ["--config", path])
+        self.assertEqual([words for _, _, words, _ in settings],
+                         [["--short-read", "64"], ["--short-read", "512"], ["--short-read", "0"],
+                          ["--short-read", "auto"]])
+
     def test_late_edit_checkpoint_per_model(self):
         path = conf({"engine": {"late-edit-checkpoint": True},
                      "models": [{"model": "a.basalt"}, {"model": "b.basalt", "late-edit-checkpoint": False}]})

@@ -63,14 +63,22 @@ The `mistral5` architecture (code in `src/models/mistral5`):
 
 ## Prompt and decode
 
-- **Prompt:** a read longer than 320 rows with off-card experts or 32 rows with all experts on the card runs in chunks
-  of up to 16,384 rows. A pass takes the rows of up to three full chunks, in as many chunks as the room beside the buffers
+Leave `short-read` out of the model's JSON entry for automatic routing. Use `"short-read": "auto"` to override a
+number inherited from `engine`. The engine counts fresh tokens in each prompt segment, excluding any reused prefix.
+It reads short segments through decode windows and batches longer ones. The same cutoff applies to the final tail.
+
+The cutoff starts at 320 rows with off-card experts, or 32 with all experts on the card. With one slot and off-card
+experts on the standard prompt path, the engine compares recent window and batch times for segments of 160–640 rows.
+After at least two samples of each kind it can adjust the cutoff within that range. The log shows each change.
+The engine starts fresh on restart. Tensor parallelism, multiple slots and reproducible mode keep the starting cutoff.
+To pin a cutoff, set a number such as `"short-read": 320` or pass `--short-read 320`. Zero prefers batched prefill.
+
+- **Prompt:** the batched path uses chunks of up to 16,384 rows. A pass takes the rows of up to three full chunks, in as many chunks as the room beside the buffers
   (counted as they are allocated) holds residual streams for, about 0.56 GiB a full chunk; when a full chunk cannot fit,
   more, smaller chunks share it. Each layer stages its experts once for the pass while each chunk keeps its own residual
   streams and positions. If even one chunk cannot fit, the engine halves its width and tries to fit the extra streams
   again at that width.
-  A final tail of up to 320 rows with off-card experts or 32 rows with all experts on the card stays on the decode windows.
-  A last piece above that, of up to 4,096 rows, is not counted among the three chunks: it joins the read's last pass as one more
+  A final tail above the cutoff and up to 4,096 rows joins the read's last pass as an extra
   chunk, with a stream of its own sized to it (at most about 0.14 GiB), so it does not make a pass, and a sweep of the staging, of its own.
   With more than one slot the chunks end at multiples of 16,384 positions wherever the read starts. While no slot decodes, the server
   hands the read over a pass at a time rather than a chunk at a time, so its chunks share passes as with one slot.

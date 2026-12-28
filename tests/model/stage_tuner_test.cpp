@@ -2,6 +2,7 @@
 // toward the main card, a balanced read and matched cards keep it, the cut never gives the stage more than the shares did,
 // a short read, a given share or --reproducible changes nothing.
 #include "basalt/model/stage_tuner.hpp"
+#include "basalt/model/short_read.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -22,6 +23,24 @@ static void measure(const StageTuner& t, int cut, int end, double a, double b, i
 }
 
 int main() {
+    // Single-card prompt routing compares complete decode windows with one batch.
+    {
+        basalt::model::ShortReadTuner tuner;
+        tuner.observe(320, 16, 160, true, 2000); // cold
+        tuner.observe(320, 16, 160, true, 600);
+        tuner.observe(320, 16, 600, false, 3000);
+        tuner.observe(320, 16, 800, false, 1200); // too far from the crossover
+        tuner.observe(320, 16, 600, false, 0);
+        CHECK(tuner.limit(320) == 320); // wait for both paths
+        tuner.observe(320, 16, 600, false, 1920);
+        CHECK(tuner.limit(320) == 512); // 32 windows fit in a batch
+        tuner.observe(320, 16, 600, false, 1860);
+        CHECK(tuner.limit(320) == 512); // ignore a one-window move
+        tuner.observe(320, 16, 600, false, 300);
+        CHECK(tuner.limit(320) == 160); // bound a downward move
+        for (int i = 0; i < 4; ++i) tuner.observe(320, 16, 600, false, 3000);
+        CHECK(tuner.limit(320) == 640); // expire old costs and bound an upward move
+    }
     const int end = 48, chunks = 8;
     // a stage card 4x slower per layer: the balanced cut leaves it about a fifth of the layers
     {

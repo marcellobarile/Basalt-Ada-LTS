@@ -1,4 +1,4 @@
-# Basalt-RTX40
+﻿# Basalt-RTX40
 
 ### High-performance local AI inference for NVIDIA RTX 40-Series GPUs.
 
@@ -18,7 +18,7 @@ reports a Defender alert on the upstream v0.3.18 ZIP. The cause remains unresolv
 Keep Defender enabled. Build from reviewed source until this fork has a
 [verifiable release](docs/release-manifest.md).
 
-[Build from source](docs/building.md) · [Getting started](docs/running.md) · [Models](docs/models/index.md) · [Configuration](docs/configuration/index.md)
+[Build from source](docs/building.md) Â· [Getting started](docs/running.md) Â· [Models](docs/models/index.md) Â· [Configuration](docs/configuration/index.md)
 
 ------------------------------------------------------------------------
 
@@ -36,7 +36,7 @@ Keep Defender enabled. Build from reviewed source until this fork has a
 
 ## Why Basalt-RTX40?
 
-Basalt-RTX40 brings Basalt’s inference capabilities to NVIDIA Ada
+Basalt-RTX40 brings Basaltâ€™s inference capabilities to NVIDIA Ada
 Lovelace GPUs, with a focus on making powerful local models practical on
 RTX 40-Series hardware.
 
@@ -103,6 +103,31 @@ lowest.
 > Benchmark results are measurements from one hardware configuration.
 > They are not guaranteed performance figures for every RTX 40-Series
 > GPU.
+
+### Adaptive prompt routing
+
+The prompt reader automatically routes each segment by the number of fresh
+tokens. Short segments use decode windows. Longer segments use batched
+prefill. Leave `short-read` out of a model's JSON entry for automatic
+routing, or set `"short-read": "auto"` to override a value inherited from
+`engine`. Advanced users can pin a token limit, for example
+`"short-read": 320`. Use `0` to prefer batched prefill. Reused prompt
+tokens do not count toward the segment length.
+
+On supported Mistral 5 and Qwen4 setups, the engine can adjust its starting
+cutoff using timings from normal prompts. It needs at least two samples from
+each path and ignores changes smaller than two decode windows. It starts
+fresh after a restart. Reproducible mode keeps the starting cutoff.
+See the [Mistral 5](docs/models/mistral5.md#prompt-and-decode) and
+[Qwen4-35B-A3B](docs/models/qwen4-35b-a3b.md#settings) guides for model
+details.
+
+Preliminary measurements on a GeForce RTX 4070 SUPER found a 9.9% reduction
+in Mistral 5 warm first-token time across six prompt sizes. The three
+medium sizes improved 24.7%; two longer sizes regressed 6â€“14%. Qwen4's
+automatic cutoff remained at 32 in a small check and measured within run
+variation of a fixed 32-token cutoff. Prompt mix and expert-cache history
+affect these results. See the [benchmark data and method](docs/benchmarks/adaptive-short-read/benchmark.md).
 
 ## Supported GPUs
 
@@ -331,3 +356,4 @@ make this work possible:
 ## License
 
 MIT License. See [LICENSE](LICENSE) for details.
+

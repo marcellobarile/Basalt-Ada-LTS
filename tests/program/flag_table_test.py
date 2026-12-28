@@ -29,6 +29,10 @@ CASES = [
     ("qwen4exp", ["--rope-scale", "nan"], 2, "--rope-scale needs a finite number"),
     ("-", ["--expert-cache", "auto"], None, "expert_cache=-1"),                       # a custom flag's number
     ("-", ["--expert-cache", "12x"], 2, "--expert-cache needs an integer within range"),
+    ("qwen4exp", ["--short-read", "auto"], None, "qwen4exp.short_read=64"),
+    ("qwen4exp", ["--short-read", "0"], None, "qwen4exp.short_read=0"),
+    ("mistral5", ["--short-read", "auto"], None, "code=none"),
+    ("mistral5", ["--short-read", "12x"], 2, "--short-read needs an integer within range"),
     ("qwen4exp", ["--prefill", "auto:16384x"], 2, "--prefill needs an integer within range"),
     ("qwen4exp", ["--prefill", "4096"], None, "qwen4exp.prefill_chunk=4096"),
     ("-", ["--prompt-cache", "-4"], None, "prompt_cache=0"),                          # raised to the flag's minimum

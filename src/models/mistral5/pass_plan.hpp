@@ -3,8 +3,16 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <limits>
 
 namespace basalt::models::mistral5 {
+
+// Staging every off-card expert for a chunk costs about as much as several
+// hundred rows in windows. Keep the two original defaults when no override is set.
+constexpr int short_read_rows(int64_t requested, bool experts_off, int window_rows) {
+    if (requested < 0) return experts_off ? 320 : 2 * window_rows;
+    return (int) std::min<int64_t>(requested, (std::numeric_limits<int>::max)());
+}
 
 /// The full-width chunks a pass's streams can hold: the first one's, and one more per `stream` bytes of the `free` bytes (with what
 /// the tier lent) above `held`, at most `chunks` (those the rows take) and `most`.

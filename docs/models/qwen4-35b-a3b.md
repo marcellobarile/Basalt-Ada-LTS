@@ -103,6 +103,13 @@ frames a second; `--video-max-tokens` sets another budget, up to 262,144. Qwen's
 
 ## Settings
 
+Leave `short-read` out for automatic routing, or set `"short-read": "auto"` to override a number inherited from
+`engine`. The cutoff normally stays at 64 fresh tokens. It starts at 32 with a single GPU and slot, MXFP8 experts,
+DFlash 2 at width 8, device INT8 KV, a nonempty GPU cache holding up to 25% of experts and the rest in RAM,
+a link of at least 18 GB/s and a CPU pool with a prefill share of at least 0.6. On this setup the engine can adjust
+the cutoff between 16 and 64 tokens using recent text segments in this range. It needs two window reads and two
+batched reads before adjusting. Changes are logged and reset on restart. Reproducible mode keeps 64.
+
 Given on the command line or in a config file ([configuration](../configuration/index.md)):
 
 | Setting | What it does here |
@@ -111,6 +118,7 @@ Given on the command line or in a config file ([configuration](../configuration/
 | `--kv` | `fp16` (default), `int8` (recommended), `nvfp4`, `q4_0`, `k8v4` (streams with `--kv-resident`; resident shares batch windows), `k8v5` (one card; refuses `--kv-resident`). Speed and memory for all six are in [KV speed and memory A/B](#kv-speed-and-memory-ab-v0310-to-v0311). The six formats were measured on the GSQ-RCO IQ3_XXS pack, 262144 context, `--kv-resident 20480` for the streamed rows, EN 160 tok / AR 120 tok at temperature 0: `fp16` 257 / 234 t/s, `int8` 241 / 172, `nvfp4` 249 / 167, `q4_0` 235 / 172, `k8v4` 241 / 201, `k8v5` 226 / 170. One run each, cache hit 99.4-99.8%; decode follows draft acceptance inside a window, so the rows sit in one speed class. |
 | `--max-context` | Default 8,192, up to 1,048,576. |
 | `--drafter`, `--spec` | `dflash2` (the default) or `mtp`; `--spec` default 8, `0` turns drafting off ([drafting](#drafting)). |
+| `--short-read` | `auto` (default) routes each fresh text segment by length. A number fixes the maximum tokens to read through decode windows. Use `0` for batched prefill. |
 | `--max-running` | The most requests that run at once, 1 to 64, default 1 (continuous batching: every slot's cells and state come from the KV pool; the batch windows are sized for N). |
 | `gpu`, `gpu-mode`, `gpu-share` | Cards and what they do together: `peer` and `split` as on Flash-Next, the server's `tensor` (two cards, every layer split between them) and `pool` (one engine per card). One card by default. |
 | `--vision`, `--video-max-tokens` | Images and video ([images and video](#images-and-video)). |

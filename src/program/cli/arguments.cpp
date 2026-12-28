@@ -215,6 +215,17 @@ std::optional<int> store_flag(const model::FlagRow& row, const model::FlagValue&
     case Flag::vision: o.vision = true; o.vision_in_engine = true; break;
     case Flag::vision_external: o.vision = true; break;
     case Flag::prompt_cache: o.prompt_cache = (int) v.number; break;
+    case Flag::short_read: {
+        const char* value = args.next(row.name);
+        o.short_read_given = std::strcmp(value, "auto") != 0;
+        o.short_read = model::flag_default::short_read;
+        if (!o.short_read_given) break;
+        model::FlagValue n;
+        int code = 0;
+        if (!model::read_number(row.name, value, model::FlagKind::I64, n, code)) return code;
+        o.short_read = std::max<int64_t>(0, n.number);
+        break;
+    }
     case Flag::prompt_cache_every: o.prompt_cache_every = v.number; break;
     case Flag::late_edit_checkpoint: o.late_edit_checkpoint = true; break;
     case Flag::conversation_cache_dir: o.conversation_cache_dir = text; break;

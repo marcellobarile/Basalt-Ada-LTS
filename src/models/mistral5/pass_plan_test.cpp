@@ -33,6 +33,13 @@ void expect_mib(uint64_t got, uint64_t want, const char* what) {
 }
 
 constexpr int R = 16384, W = 16;
+using basalt::models::mistral5::short_read_rows;
+static_assert(short_read_rows(-1, true, W) == 320);
+static_assert(short_read_rows(-1, false, W) == 32);
+static_assert(short_read_rows(0, true, W) == 0);
+static_assert(short_read_rows(64, true, W) == 64);
+static_assert(short_read_rows(512, false, W) == 512);
+static_assert(short_read_rows(INT64_MAX, true, W) == (std::numeric_limits<int>::max)());
 
 // main's choice, written out (before the short last chunk's stream existed): two lines of Session::prefill_step
 int main_chunks(int rows, int chunk, int cap, int window_rows) {

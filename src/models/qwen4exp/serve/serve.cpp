@@ -4,12 +4,15 @@
 #include "basalt/core/checkpoint_transfer.hpp"
 #include "basalt/core/gpu_mem_info.hpp"
 #include "basalt/core/load_progress.hpp"
+#include "basalt/ggml/ggml.h"
 #include "basalt/model/batch_check.hpp"
 #include "basalt/model/session_check.hpp"
 #include "basalt/models/qwen4exp/kernels/dec_moe.hpp"
+#include "basalt/models/qwen4exp/shape.hpp"
 #include "basalt/models/qwen4exp/shared_names.hpp"
 #include "../../../program/serve/session_engine.hpp"
 #include "session.hpp"
+#include "slot_read.hpp"
 
 namespace basalt::models::qwen4exp::serve {
 
@@ -76,6 +79,18 @@ int Engine::init_slots() {
     drive.d.fixed_costs = o.reproducible;
     // (the idle link; the windows measure what the copies reach beside the pool)
     drive.d.bus_gbps = main_link_gbps;   // the probe seeds it; the batch windows' own copies then set it (Engine::measure_link)
+    // Seed once after placement. The tuner uses this same reference range
+    // even as the cache grows or shrinks.
+    const auto& layout = basalt::kernels::cpu::expert_layout();
+    const bool single_mx8_dflash = shape_index() == kA3bShape && o.gpus.mode == basalt::program::GpuMode::One &&
+        o.batch == 1 && df_on && !mtp_on && S == 8 && o.kv == "int8" && !o.kv_resident &&
+        !o.no_pool && !o.reproducible && layout.native && !layout.fmt.empty() &&
+        std::all_of(layout.fmt.begin(), layout.fmt.end(), [](const auto& f) {
+            return f.gu_type == GGML_TYPE_MXFP8 && f.up_type == GGML_TYPE_MXFP8 && f.d_type == GGML_TYPE_MXFP8;
+        });
+    o.short_read = short_read_limit(o.short_read, o.short_read_given, single_mx8_dflash, xcache.slots(),
+                                    tier_spill.total, tier_spill.experts, main_link_gbps, o.prefill_cpu_share);
+    tune_reads_ = !o.short_read_given && single_mx8_dflash && o.short_read == 32;
     return 0;
 }
 

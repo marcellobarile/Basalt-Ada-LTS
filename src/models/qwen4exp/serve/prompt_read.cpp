@@ -312,7 +312,7 @@ bool Engine::finish_loan_return(bool wait, std::string& e) {
 uint64_t Engine::read_room_wanted(int64_t tokens) {
     if (tokens <= 0 || pf_parts.size() != 1 || !stages.empty() || pf_parts[0].first < 0) return 0;
     // A part the verify windows read lays out no prompt buffers.
-    if (tokens <= o.short_read) return 0;
+    if (tokens <= read_limit()) return 0;
     // A parked conversation only releases room for the prompt above the held KV floor.
     if (!park_frees_vram(0)) return 0;
     const int64_t chunk = serve_loans::one_card_chunks(tokens, read_cap(), true, o.prefill_auto_fit).first;
