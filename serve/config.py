@@ -94,6 +94,8 @@ def split_engine_extras(extras: list[str]) -> list[str]:
 
 # the engine flags that take one value or a comma-separated list (form "list"): a config list is joined with commas
 ENGINE_COMMA_LISTS = frozenset(k for k, e in ENGINE_FLAGS.items() if flag_table.facts(e).get("form") == "list")
+# the engine flags that take "auto" or a nonnegative integer (value "auto|N"): validated to match the config schema
+ENGINE_AUTO_NONNEG = frozenset(k for k, e in ENGINE_FLAGS.items() if flag_table.facts(e).get("value") == "auto|N")
 
 
 def engine_words(key: str, value) -> list[str]:
@@ -104,6 +106,12 @@ def engine_words(key: str, value) -> list[str]:
     """
     name = str(key).strip().lower().replace("_", "-").removeprefix("--")
     flag = "--" + name
+    if name in ENGINE_AUTO_NONNEG:
+        ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and value >= 0) or (
+            isinstance(value, str) and bool(re.fullmatch(r"[0-9]+", value)))
+        if not ok:
+            raise ValueError(f"engine.{key}: expected 'auto' or a nonnegative integer, not {value!r}")
+        return [flag, str(value)]
     if isinstance(value, bool):
         return [flag] if value else []
     if name in ENGINE_COMMA_LISTS and isinstance(value, list):
