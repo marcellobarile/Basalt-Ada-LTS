@@ -5,6 +5,8 @@ The Windows release archive includes a click-to-run offline benchmark in its roo
 - `Run-Basalt-RTX40-Bench.bat`
 - `Basalt-RTX40-offline-bench-v1.ps1`
 
+Verify the [archive](release-manifest.md) first. If local policy blocks PowerShell scripts, leave the policy in place and use `bin\basalt-bench.exe --help` directly.
+
 Double-click the `.bat` file, choose a model from `models\` and a KV cache format, and the script runs the standard benchmark and writes three files into `benchmarks\`: the raw JSON, a GitHub Markdown table, and an X post draft.
 
 ## Standard workload

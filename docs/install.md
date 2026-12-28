@@ -9,14 +9,16 @@ The CUDA version in the driver report alone does not tell you whether cuBLAS is 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/), reopen the terminal and run `uv --version`.
 The release contains a compiled engine. You can skip the compiler and CMake steps.
 
-## 2. Extract the engine
+## 2. Verify and extract the engine
 
-Open [Releases](https://github.com/jesdga95/basalt/releases/latest) and expand **Assets**. Choose the archive
-whose name contains `windows-x64` or `linux-x64` for your system. Skip the source code downloads.
+Use a [source build](building.md) if a signed release or trusted public key is unavailable.
+Otherwise, open [this fork’s releases](https://github.com/marcellobarile/Basalt-RTX40/releases) and expand **Assets**. Choose the archive
+whose name contains `windows-x64`, `linux-x64` or `linux-arm64` for your system.
+[Verify the signed manifest and archive](release-manifest.md) before extracting anything.
 Use **Extract All** on Windows or your archive manager on Linux. Open a terminal in the extracted folder
-where you see `bin`, `serve`, `pyproject.toml` and `uv.lock` together (v0.8.0 onward).
+where you see `bin`, `serve`, `pyproject.toml` and `uv.lock` together.
 
-Run `uv sync` there. This creates a private Python environment in `.venv`. Leave it in place.
+Run `uv sync --locked` there. This creates a private Python environment in `.venv`. Leave it in place.
 Check the installation before downloading a model.
 
 | System | Command |

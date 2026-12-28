@@ -10,8 +10,15 @@ Run modern AI models on your own hardware with optimized CUDA execution,
 speculative decoding, multi-agent batching, flexible memory management,
 and OpenAI-compatible and Anthropic-compatible APIs.
 
-<p align="center"><a href="https://github.com/FahadAlAlawi/Basalt-RTX40/releases/latest"><strong>Download Latest Release</strong></a>  ·  <a href="docs/running.md">Getting Started</a>  ·  <a href="docs/models/index.md">Supported Models</a>  ·  <a href="docs/configuration/index.md">Configuration</a></p>
-<p align="center"><a href='https://ko-fi.com/T3V62CB4CM' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi6.png?v=6' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a></p>
+This is [marcellobarile/Basalt-RTX40](https://github.com/marcellobarile/Basalt-RTX40),
+a fork of [FahadAlAlawi/Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40).
+
+**Windows security notice.** [Upstream issue #118](https://github.com/FahadAlAlawi/Basalt-RTX40/issues/118)
+reports a Defender alert on the upstream v0.3.18 ZIP. The cause remains unresolved.
+Keep Defender enabled. Build from reviewed source until this fork has a
+[verifiable release](docs/release-manifest.md).
+
+[Build from source](docs/building.md) · [Getting started](docs/running.md) · [Models](docs/models/index.md) · [Configuration](docs/configuration/index.md)
 
 ------------------------------------------------------------------------
 
@@ -45,10 +52,10 @@ RTX 40-Series hardware.
 
 ## Performance
 
-The following results are from the **latest Basalt-RTX40 release**,
+The following results come from the [upstream v0.3.19 benchmark update](https://github.com/FahadAlAlawi/Basalt-RTX40/commit/0788289a0),
 measured on an NVIDIA GeForce RTX 4080 16 GB.
 
-### Latest release benchmark
+### Upstream benchmark
 
 | Model / Pack | Prefill 32K (tok/s) | Decode: Conversation (tok/s) |
 |:-------------|--------------------:|-----------------------------:|
@@ -63,14 +70,14 @@ measured on an NVIDIA GeForce RTX 4080 16 GB.
 | [Muse Glimmer 1.5 30B IQ3_S](https://huggingface.co/FahadAlAlawi/Muse-Glimmer-1.5-30B-IQ3_S-Basalt-RTX40) (nvfp4 KV, spec 8) | 1,820.2 | 60.3 |
 | [Gemma 4 26B A4B](https://huggingface.co/FahadAlAlawi/Gemma-4-Basalt-RTX40/blob/main/Gemma-4-26B-A4B-it-NVFP4-F8.basalt) (fp8 KV) | 7,967.6 | 210.4 |
 
-<sub>Warm/steady-state top speeds using the latest release binaries on an RTX
+<sub>Warm/steady-state top speeds using upstream binaries on an RTX
 4080 16 GB; the cold startup pass is excluded. Results depend on the
 model pack, quantization, KV format, context length and hardware
 configuration. See the
-<a href="https://github.com/FahadAlAlawi/Basalt-RTX40/releases/latest">latest
+<a href="https://github.com/FahadAlAlawi/Basalt-RTX40/releases/tag/Basalt-RTX40-v0.3.19">upstream v0.3.19
 release notes</a> for the full benchmark methodology and results.</sub>
 
-### Qwen4-35B-A3B KV cache benchmark (latest release)
+### Qwen4-35B-A3B KV cache benchmark (upstream v0.3.19)
 
 Measured on the same RTX 4080 16 GB with the Qwen4-35B-A3B NVFP4 pack,
 262,144 context. Rows are sorted by KV cache VRAM at 256K, highest to
@@ -91,7 +98,7 @@ lowest.
 - **CPU:** Intel Core i9-14900K
 - **RAM:** 64 GB DDR5
 - **OS:** Windows 11
-- **Build:** latest Basalt-RTX40 release
+- **Build:** upstream Basalt-RTX40 v0.3.19
 
 > Benchmark results are measurements from one hardware configuration.
 > They are not guaranteed performance figures for every RTX 40-Series
@@ -163,11 +170,11 @@ The following is the high-level setup path. For platform-specific
 commands and complete instructions, follow the [Running Basalt
 guide](docs/running.md).
 
-### 1. Download Basalt-RTX40
+### 1. Get Basalt-RTX40
 
-Download the [latest
-release](https://github.com/FahadAlAlawi/Basalt-RTX40/releases/latest)
-for your platform and extract the archive.
+Follow the [build instructions](docs/building.md) after installing the requirements below.
+If you use a binary from [this fork's releases](https://github.com/marcellobarile/Basalt-RTX40/releases),
+[verify its signature and hash](docs/release-manifest.md) before extraction.
 
 ### 2. Install the requirements
 
@@ -178,7 +185,7 @@ Make sure you have:
 - CUDA Toolkit 13, including the CUDA libraries required by the release
   (`cublas64_13.dll` and `cublasLt64_13.dll` on Windows).
 - Windows x64 or a supported Linux environment.
-- Python 3.12 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/) for the local server (run `uv sync` in the archive to make its `.venv`).
+- Python 3.12 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/) for the local server (run `uv sync --locked` in the archive to make its `.venv`).
 - Enough system RAM and storage for your selected model.
 
 **Important:** The release archive does not include the CUDA libraries.
@@ -252,8 +259,8 @@ resident and streamed behavior.
 
 For KV format compatibility details, see the [Qwen4-35B-A3B
 guide](docs/models/qwen4-35b-a3b.md). For speed, memory use and
-quality, see the [latest release
-notes](https://github.com/FahadAlAlawi/Basalt-RTX40/releases/latest).
+quality, see the [upstream v0.3.19 release
+notes](https://github.com/FahadAlAlawi/Basalt-RTX40/releases/tag/Basalt-RTX40-v0.3.19).
 
 ------------------------------------------------------------------------
 
@@ -305,6 +312,8 @@ Qwen4-35B-A3B Unbound v2.0 (`Qwen4-35B-A3B-Unbound-NVFP4`, `NVFP4-PLE-Q8_0`, `MX
 | [Offline Benchmark](docs/offline-benchmark.md)           | Windows benchmark runner and its outputs.    |
 
 ## Project background
+
+The Ada port comes from [FahadAlAlawi/Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40).
 
 Basalt-RTX40 is an independent fork of
 [Basalt](https://github.com/jesdga95/basalt), adapted and maintained to
