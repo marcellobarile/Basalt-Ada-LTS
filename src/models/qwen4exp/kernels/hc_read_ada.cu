@@ -631,7 +631,7 @@ int hc_read_ada_occupancy(int n_tok, int* smem_bytes) {
 
 bool hc_read_ada_supported(const FusedGrArgs* a, int n_tok) {
     const AdaDev& d = ada_dev();
-    if (!g_on || !d.ok || a == nullptr || n_tok < 1 || n_tok > MT || grid_of(d) < kClasses) return false;
+    if (!g_on || !d.ok || a == nullptr || n_tok < 1 || n_tok > MT || grid_of(d) < kClasses || grid_of(d) > d.ctas) return false;
     Hc8View vd, vu, vi;
     const bool inj = a[0].w_inject != nullptr;
     if (!hc8_view(a[0].w_down, vd) || !hc8_view(a[0].w_up, vu) || (inj && !hc8_view(a[0].w_inject, vi))) return false;

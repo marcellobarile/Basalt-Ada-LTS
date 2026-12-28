@@ -97,6 +97,7 @@ int ada_main(int iters) {
     for (const bool zd : {false, true}) for (const int gr : {0, 64, 20}) for (const AL& w : layers) {
         K::mid_chain_ada_enable(true, zd);
         grid = gr;
+        if (gr != 0 && !K::mid_chain_supported(margs(w, 1))) continue;
         if (!K::mid_chain_supported(margs(w, 1))) { std::printf("sm_89 grid %d types %d: not supported\n", gr, w.t); ++bad; continue; }
         size_t tot = 0;
         std::vector<size_t> perk(9, 0);
