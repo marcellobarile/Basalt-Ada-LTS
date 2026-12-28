@@ -110,7 +110,9 @@ The prompt reader automatically routes each segment by the number of fresh
 tokens. Short segments use decode windows. Longer segments use batched
 prefill. Leave `short-read` out of a model's JSON entry for automatic
 routing, or set `"short-read": "auto"` to override a value inherited from
-`engine`. Advanced users can pin a token limit, for example
+`engine`. In practice, this tells that model to start with its usual cutoff,
+time real prompt segments, then raise or lower the cutoff when decode windows
+or batched prefill have been faster. Advanced users can pin a token limit, for example
 `"short-read": 320`. Use `0` to prefer batched prefill. Reused prompt
 tokens do not count toward the segment length.
 
@@ -122,12 +124,30 @@ See the [Mistral 5](docs/models/mistral5.md#prompt-and-decode) and
 [Qwen4-35B-A3B](docs/models/qwen4-35b-a3b.md#settings) guides for model
 details.
 
-Preliminary measurements on a GeForce RTX 4070 SUPER found a 9.9% reduction
-in Mistral 5 warm first-token time across six prompt sizes. The three
-medium sizes improved 24.7%; two longer sizes regressed 6 to 14%. Qwen4's
-automatic cutoff remained at 32 in a small check and measured within run
-variation of a fixed 32-token cutoff. Prompt mix and expert-cache history
-affect these results. See the [benchmark data and method](docs/benchmarks/adaptive-short-read/benchmark.md).
+**Recommended config:** omit `short-read` for automatic tuning. For Mistral 5,
+this is the setting that produced the measured benefit. If you already set a
+numeric value under `engine`, use `"short-read": "auto"` in the Mistral model
+entry to enable tuning for that model.
+
+```json
+{
+  "models": [
+    {
+      "model": "path/to/Mistral-5-Nano-Preview-MXFP4.basalt",
+      "short-read": "auto"
+    }
+  ]
+}
+```
+
+On a GeForce RTX 4070 SUPER, this automatic setting reduced Mistral 5 warm
+first-token time by 9.9% across six prompt sizes. The three medium sizes
+improved 24.7%; two longer sizes regressed 6 to 14%. Setting a fixed
+`"short-read": 512` improved those medium prompts too, though the longer
+prompts regressed. Qwen4's auto setting stayed at 32 and measured within run
+variation of a fixed 32-token cutoff, so this benchmark does not show an
+extra Qwen4 benefit from auto tuning. Prompt mix and expert-cache history
+affect the results. See the [benchmark data and method](docs/benchmarks/adaptive-short-read/benchmark.md).
 
 ## Supported GPUs
 
