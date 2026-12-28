@@ -694,6 +694,46 @@ int ExpertPool::split_multi_batch(const NativeFmt& f, ExpertJobMulti* jobs, int 
         fused_[(size_t) e].gu_left.store(fused_gu_parts_, std::memory_order_relaxed);
         fused_[(size_t) e].ready.store(0, std::memory_order_relaxed);
     }
+    // Shared per-batch MXFP8 gu activation prep: deduplicate input token pointers across all experts in the batch
+    // so each token's Q8_0 -> FP32 unpack runs once per layer instead of once per row task.
+    mx8_gu_on_ = false;
+    if (nb > 0 && f.gu_type == GGML_TYPE_MXFP8 && f.up_type == GGML_TYPE_MXFP8 && f.relu2_cap <= 0.f &&
+        f.n_embd > 0 && f.n_embd % 128 == 0 && f.n_ff <= kNativeMaxFF) {
+        const size_t per = (size_t) (f.n_embd / 128) * GGML_MXFP8_PREP_BLOCK;
+        const void* uniq_src[kMaxMx8Uniq];
+        int n_uniq = 0;
+        bool ok = true;
+        mx8_gu_p_.assign((size_t) nb * MAXT, nullptr);
+        for (int e = 0; ok && e < nb; ++e) {
+            const NativeFmt& jf = jobs[e].fmt ? *jobs[e].fmt : f;
+            if (jf.gu_type != GGML_TYPE_MXFP8 || jf.up_type != GGML_TYPE_MXFP8 || jf.relu2_cap > 0.f ||
+                jf.n_embd != f.n_embd) continue;
+            const int nt = (std::min)(jobs[e].nt, MAXT);
+            for (int t = 0; t < nt; ++t) {
+                const void* src_p = jobs[e].nact[t];
+                if (src_p == nullptr) { ok = false; break; }
+                int idx = -1;
+                for (int u = 0; u < n_uniq; ++u)
+                    if (uniq_src[u] == src_p) { idx = u; break; }
+                if (idx < 0) {
+                    if (n_uniq >= kMaxMx8Uniq) { ok = false; break; }
+                    idx = n_uniq++;
+                    uniq_src[idx] = src_p;
+                }
+                mx8_gu_p_[(size_t) e * MAXT + (size_t) t] = (const float*) (uintptr_t) (idx + 1);
+            }
+        }
+        if (ok && n_uniq > 0) {
+            if (mx8_gu_buf_.size() < (size_t) n_uniq * per) mx8_gu_buf_.resize((size_t) n_uniq * per);
+            for (int u = 0; u < n_uniq; ++u)
+                ggml_mxfp8_q8_0_prep((int) f.n_embd, uniq_src[u], mx8_gu_buf_.data() + (size_t) u * per);
+            for (const float*& slot : mx8_gu_p_) {
+                const uintptr_t tag = (uintptr_t) slot;
+                slot = tag > 0 ? (mx8_gu_buf_.data() + (size_t) (tag - 1) * per) : nullptr;
+            }
+            mx8_gu_on_ = true;
+        }
+    }
     // the split_by_groups lists cut rows their own way and keep the whole-expert quantize
     fused_stq_ = nb > 0 && n_groups_ == 0 && f.n_ff % kExl3Had == 0 && f.n_ff <= kNativeMaxFF &&
                  f.n_embd % kExl3Had == 0 && f.n_embd <= kExl3MaxN;

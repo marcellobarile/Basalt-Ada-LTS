@@ -30,7 +30,10 @@ struct CpuWarm {
     std::vector<float> logits;                        ///< [kVerifyDmMaxRows][n_expert]
     alignas(64) std::atomic<int> arrive{0};
     alignas(64) std::atomic<int> ready{0};
-    const uint8_t* blob = nullptr;                    ///< the expert to read, or null
+    static constexpr int kWarmMax = 4;
+    static constexpr size_t kWarmMaxBytes = 16u << 20;   ///< cap warmed bytes per gap so smaller L3 caches do not thrash
+    const uint8_t* blobs[kWarmMax] = {};                 ///< top predicted CPU experts to read in score order
+    int n_blobs = 0;
     std::atomic<uint64_t> sink{0};
 };
 

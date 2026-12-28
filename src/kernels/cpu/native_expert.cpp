@@ -168,18 +168,11 @@ struct Mx8Act {
 
 void mx8_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* const* act, int nt, float* const* ff, int r0,
                  int r1) {
-    const SwiGlu glu = glu_of(f);
     const int n = (int) f.n_embd;
-    thread_local std::vector<float> ub((size_t) kMx8Tok * (size_t) kNativeMaxFF);
     for (int t0 = 0; t0 < nt; t0 += kMx8Tok) {
         const int m = nt - t0 < kMx8Tok ? nt - t0 : kMx8Tok;
         Mx8Act a(act + t0, m, n);
-        float* up[kMx8Tok];
-        for (int t = 0; t < m; ++t) up[t] = ub.data() + (size_t) t * kNativeMaxFF;
-        ggml_mxfp8_q8_0_rows(n, blob, f.gu_row, a.p, m, ff + t0, r0, r1);
-        ggml_mxfp8_q8_0_rows(n, blob + f.up_off, f.up_row, a.p, m, up, r0, r1);
-        for (int t = 0; t < m; ++t)
-            for (int r = r0; r < r1; ++r) ff[t0 + t][r] = swiglu(glu, ff[t0 + t][r], up[t][r]);
+        native_mx8_gu_rows_prepped(f, blob, a.p, m, ff + t0, r0, r1);
     }
 }
 
@@ -189,11 +182,42 @@ void mx8_down_rows(const NativeFmt& f, const uint8_t* blob, const void* const* h
     for (int t0 = 0; t0 < nt; t0 += kMx8Tok) {
         const int m = nt - t0 < kMx8Tok ? nt - t0 : kMx8Tok;
         Mx8Act a(hq + t0, m, n);
-        ggml_mxfp8_q8_0_rows(n, blob + f.down_off, f.d_row, a.p, m, out + t0, r0, r1);
+        native_mx8_down_rows_prepped(f, blob, a.p, m, out + t0, r0, r1);
     }
 }
 
 }  // namespace
+
+void native_mx8_gu_rows_prepped(const NativeFmt& f, const uint8_t* blob, const float* const* prep, int nt,
+                                float* const* ff, int r0, int r1) {
+    if (nt <= 0 || r0 >= r1) return;
+    const SwiGlu glu = glu_of(f);
+    const int n = (int) f.n_embd;
+    constexpr int kTile = 32;
+    alignas(32) float ub[kMx8Tok][kTile];
+    for (int t0 = 0; t0 < nt; t0 += kMx8Tok) {
+        const int m = nt - t0 < kMx8Tok ? nt - t0 : kMx8Tok;
+        float* up[kMx8Tok];
+        for (int t = 0; t < m; ++t) up[t] = ub[t];
+        for (int a = r0; a < r1; a += kTile) {
+            const int b = a + kTile < r1 ? a + kTile : r1;
+            ggml_mxfp8_q8_0_rows(n, blob, f.gu_row, prep + t0, m, ff + t0, a, b);
+            ggml_mxfp8_q8_0_rows(n, blob + f.up_off + (size_t) a * f.up_row, f.up_row, prep + t0, m, up, 0, b - a);
+            for (int t = 0; t < m; ++t)
+                for (int r = a; r < b; ++r) ff[t0 + t][r] = swiglu(glu, ff[t0 + t][r], ub[t][r - a]);
+        }
+    }
+}
+
+void native_mx8_down_rows_prepped(const NativeFmt& f, const uint8_t* blob, const float* const* prep, int nt,
+                                  float* const* out, int r0, int r1) {
+    if (nt <= 0 || r0 >= r1) return;
+    const int n = (int) f.n_ffk;
+    for (int t0 = 0; t0 < nt; t0 += kMx8Tok) {
+        const int m = nt - t0 < kMx8Tok ? nt - t0 : kMx8Tok;
+        ggml_mxfp8_q8_0_rows(n, blob + f.down_off, f.d_row, prep + t0, m, out + t0, r0, r1);
+    }
+}
 
 bool native_fmt(int gu_type, int d_type, int64_t n_embd, int64_t n_ff, NativeFmt& f, std::string& err,
                 float swiglu_limit, int up_type) {

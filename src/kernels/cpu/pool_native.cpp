@@ -118,6 +118,14 @@ void ExpertPool::native_gu_range(int e, int r0, int r1, int which) {
     }
     float* ff[MAXT];
     for (int t = 0; t < j.nt; ++t) ff[t] = sb.ff[t];
+    if (mx8_gu_on_ && jf.gu_type == GGML_TYPE_MXFP8 && jf.up_type == GGML_TYPE_MXFP8 && jf.relu2_cap <= 0.f &&
+        jf.n_embd == nfmt_->n_embd) {
+        const float* const* gp = &mx8_gu_p_[(size_t) e * MAXT];
+        if (j.nt > 0 && gp[0] != nullptr) {
+            native_mx8_gu_rows_prepped(jf, j.blob, gp, j.nt, ff, r0, r1);
+            return;
+        }
+    }
     native_gu_rows(jf, j.blob, j.nact, j.nt, ff, r0, r1);
 }
 
@@ -169,6 +177,13 @@ void ExpertPool::native_down_range(int e, int r0, int r1) {
             }
             return;
         }
+    }
+    if (jf.d_type == GGML_TYPE_MXFP8 && jf.n_ffk > 0 && jf.n_ffk % 128 == 0 && !sb.mx8_h.empty()) {
+        const size_t per = (size_t) (jf.n_ffk / 128) * GGML_MXFP8_PREP_BLOCK;
+        const float* hp[MAXT];
+        for (int t = 0; t < j.nt; ++t) hp[t] = sb.mx8_h.data() + (size_t) t * per;
+        native_mx8_down_rows_prepped(jf, j.blob, hp, j.nt, j.out, r0, r1);
+        return;
     }
     native_down_rows(jf, j.blob, hq, j.nt, j.out, r0, r1);
 }
@@ -265,6 +280,13 @@ void ExpertPool::native_quantize(int e) {
     for (int t = 0; t < mjobs_[e].nt; ++t)
         if (q2_native_kernels(jf.d_type) && jf.n_ff <= kActMaxWidth) act_quant_any(sb.ff[t], (int) jf.n_ff, sb.a2[t]);
         else native_quant_h(jf, sb.ff[t], sb.hq[t]);
+    if (jf.d_type == GGML_TYPE_MXFP8 && jf.n_ffk > 0 && jf.n_ffk % 128 == 0) {
+        const size_t per = (size_t) (jf.n_ffk / 128) * GGML_MXFP8_PREP_BLOCK;
+        const int nt = (std::min)(mjobs_[e].nt, MAXT);
+        if (sb.mx8_h.size() < (size_t) nt * per) sb.mx8_h.resize((size_t) MAXT * per);
+        for (int t = 0; t < nt; ++t)
+            ggml_mxfp8_q8_0_prep((int) jf.n_ffk, sb.hq[t], sb.mx8_h.data() + (size_t) t * per);
+    }
     // This worker owns the quantized activation until the ready store.
     if constexpr (platform::kX86) {
         if (jf.down_sectors && nfmt_->down_sectors && sector_plans_)

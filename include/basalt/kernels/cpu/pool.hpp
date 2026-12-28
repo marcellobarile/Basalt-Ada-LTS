@@ -332,7 +332,12 @@ private:
         alignas(64) float exl3_u[MAXT][kNativeMaxFF];   // pre-Hadamard up rows for 16-row EXL3 pool splitting
         ActQ a2[MAXT];
         alignas(64) uint8_t hq[MAXT][kNativeHBytes];   // native down activations
+        std::vector<float> mx8_h;                      // MXFP8 down prepped activations (once per expert)
     };
+    static constexpr int kMaxMx8Uniq = 32;
+    std::vector<float> mx8_gu_buf_;
+    std::vector<const float*> mx8_gu_p_;   // [nb * MAXT]: shared per-batch prepped MXFP8 gu activations
+    bool mx8_gu_on_ = false;
     const NativeFmt* nfmt_ = nullptr;
     // run_split_multi_native's one batch per layer (mode 8): per expert, the gate/up parts left to do and whether its
     // intermediate is quantized
