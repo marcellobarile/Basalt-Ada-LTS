@@ -141,7 +141,7 @@ def check_split(files) -> None:
 class SourceModel:
     """All shards of one model: name -> (GGUFFile, TensorInfo, shard path), in file order."""
 
-    def __init__(self, paths, described=frozenset(), size_of=None, ignore_meta=frozenset()):
+    def __init__(self, paths, described=frozenset(), size_of=None, ignore_meta=frozenset(), ple_gguf=None):
         """`described`: tensors whose shard may stop after its header; their names land in `short`.
             `size_of(name, tensor)`: the bytes the tensor occupies (default: the GGUF block geometry), which for an
             Engram table of type 43 (264 bytes a 256-value row) is not what the geometry says.
@@ -153,6 +153,21 @@ class SourceModel:
         self.files = [GGUFFile(p) for p in self.paths]
         self.sizes = [p.stat().st_size for p in self.paths]
         check_split(self.files)
+        if ple_gguf is not None:
+            if len(self.files) != 1:
+                raise ConvertError("--ple-gguf needs a single, unsplit trunk")
+            path = pathlib.Path(ple_gguf)
+            if not path.is_file():
+                raise ConvertError(f"missing --ple-gguf: {path}")
+            try:
+                table = GGUFFile(path)
+            except (OSError, ValueError, struct.error, KeyError) as e:
+                raise ConvertError(f"{path.name}: invalid PLE GGUF header: {e}") from e
+            QWEN.check_ple_sidecar(self.files[0], table)
+            table.metadata.clear()   # keep only the trunk's metadata
+            self.paths.append(path)
+            self.files.append(table)
+            self.sizes.append(path.stat().st_size)
         arch_name = self.files[0].metadata.get("general.architecture")
         arch = for_architecture(arch_name)
         allowed_prefixes = STANDARD_META_PREFIXES | {arch.name} | \

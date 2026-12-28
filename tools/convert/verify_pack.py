@@ -205,7 +205,7 @@ def parse_index(text: bytes) -> dict:
     return out
 
 
-def verify(pack: str, first_gguf, workers: int = 16, max_ram: int | None = None) -> bool:
+def verify(pack: str, first_gguf, workers: int = 16, max_ram: int | None = None, *, ple_gguf=None) -> bool:
     """Verify pack sections and tensor bytes in bounded windows without mapping whole files.
     `max_ram` (bytes): budget worker buffers (RAM_PER_WORKER each), lowering worker count to fit; on Windows the
     process working set also gets that hard maximum."""
@@ -214,15 +214,17 @@ def verify(pack: str, first_gguf, workers: int = 16, max_ram: int | None = None)
     m = ModelFile(pack)
     meta = json.loads(m.read("meta"))
     if "quantized_from" in meta:
+        if ple_gguf is not None:
+            raise S.ConvertError("--ple-gguf needs a qwen4exp pack")
         if max_ram is not None:
             raise S.ConvertError("--max-ram is not supported by the BF16-source quantized-pack verifier; omit it to verify this pack")
         import hy4flash_bf16
         return hy4flash_bf16.verify(pack, first_gguf, workers)
     with _working_set_cap(max_ram):
-        return _verify(pack, first_gguf, workers, max_ram, m, meta)
+        return _verify(pack, first_gguf, workers, max_ram, m, meta, ple_gguf=ple_gguf)
 
 
-def _verify(pack: str, first_gguf, workers: int, max_ram: int | None, m, meta) -> bool:
+def _verify(pack: str, first_gguf, workers: int, max_ram: int | None, m, meta, *, ple_gguf=None) -> bool:
     t0 = time.time()
     w = max(1, int(workers))
     if max_ram is not None:
@@ -247,13 +249,20 @@ def _verify(pack: str, first_gguf, workers: int, max_ram: int | None, m, meta) -
     # own section is truncation.
     copied = frozenset(meta.get("sections_from", {}).get("copied", ()))
     own = frozenset(name for name, section in arch.own_sections.items() if section in copied)
-    src = S.SourceModel(paths, own, size_of=lambda name, t: arch.own_section_bytes(name, t))
+    src = S.SourceModel(paths, own, size_of=lambda name, t: arch.own_section_bytes(name, t), ple_gguf=ple_gguf)
+    if ple_gguf is not None:
+        # Identical table bytes with a different hash would still fetch the wrong rows.
+        def ple_keys(kv):
+            return {k: v for k, v in kv.items() if k.startswith("qwen4exp.ple.")}
+
+        if ple_keys(src.files[0].metadata) != ple_keys(meta.get("gguf_kv", {})):
+            raise S.ConvertError("PLE metadata differs from the trunk")
     # The pack names tensors as the converter saw them, after the arch split any the GGUF writes fused.
     arch.split_source(src, {k: v for g in src.files for k, v in g.metadata.items()})
     conv = meta.get("conversions") or {}
     compat_bf16 = bool(conv.get("compat_bf16", False))
     converted = {r["name"]: r for r in conv.get("tensors", []) if isinstance(r, dict) and "name" in r}
-    print(f"{pack}: {len(m.names())} sections in {len(m.parts)} file(s), {m.total_bytes} bytes; source {len(paths)} GGUFs, {len(src.where)} tensors")
+    print(f"{pack}: {len(m.names())} sections in {len(m.parts)} file(s), {m.total_bytes} bytes; source {len(src.paths)} GGUFs, {len(src.where)} tensors")
 
     # sections: alignment and checksums
     print("sections:")
@@ -525,6 +534,8 @@ def _main(argv=None) -> int:
     ap.add_argument("pack", help="the .basalt file")
     ap.add_argument("--gguf", action="append", metavar="FILE", required=True,
                     help="the source GGUF file(s), in shard order (repeat per shard)")
+    ap.add_argument("--ple-gguf", metavar="FILE",
+                    help="Qwen4-35B: separate Q8_0 n-gram GGUF for an unsplit trunk")
     ap.add_argument("--workers", type=int, default=16,
                     help="threads that checksum the sections and compare the tensors (default 16; each compares one "
                          "tensor at a time in bounded slices)")
@@ -534,7 +545,7 @@ def _main(argv=None) -> int:
                          "also cap the process working set. Not supported for BF16-source quantized packs")
     a = ap.parse_args(argv)
     try:
-        ok = verify(a.pack, a.gguf, a.workers, a.max_ram)
+        ok = verify(a.pack, a.gguf, a.workers, a.max_ram, ple_gguf=a.ple_gguf)
     except S.ConvertError as e:                     # a broken source is an error of the command, not a traceback
         print(f"verify_pack: {e}", file=sys.stderr)
         return 1

@@ -54,6 +54,28 @@ byte. DIR needs only `config.json` and the shards that hold `mtp.*` tensors; the
 For a new conversion, `meta.mtp.source_sha256` hashes the source tensor bytes and names, in the same format as a fetched
 MTP manifest. Older checkpoint builds recorded a digest of the tensor layout.
 
+## A GGUF trunk and a separate Q8_0 n-gram table
+
+Some 35B exports ship a stand-alone trunk and reuse a table extracted from another GGUF split. In that case pass the
+table as `--ple-gguf`, not as a second `--gguf`. For example, to make a text-only pack from a GSQ-RCO trunk:
+
+```sh
+python3 tools/convert/convert.py --gguf trunk40.gguf --ple-gguf Qwen4-35B-A3B-ngram-Q8_0.gguf \
+    --compat-bf16 --no-vision --out qwen4.basalt
+python3 tools/convert/convert.py --gguf trunk40.gguf --ple-gguf Qwen4-35B-A3B-ngram-Q8_0.gguf \
+    --verify qwen4.basalt
+```
+
+Add `--dry-run` to the first command to check the layout and disk space needed. The table alone adds 20.3 GiB to the
+pack; no merged GGUF is needed. The converter records both sources, takes the tokenizer and hash parameters from the
+trunk and copies the table bytes unchanged. `--verify` (or `tools/convert/verify_pack.py --ple-gguf ... --max-ram ...`)
+checks those bytes and the trunk's PLE parameters.
+
+Use a matching pair. The table must contain only `per_layer_token_embd.weight`, Q8_0 rows of width 128 covering the
+trunk's 16 head vocabularies (optionally padded to a multiple of 512 rows). A donor's `split.*` keys are ignored only
+on this input. Geometry cannot prove that the original model and tokenizer match. For a normal multi-shard GGUF
+use the first shard with `--gguf` as usual, without `--ple-gguf`.
+
 ## The 8-bit pack
 
 For cards with the VRAM for it (a 96 GB card holds every expert), one command builds the 8-bit pack straight from the BF16

@@ -137,6 +137,141 @@ class NextnTest(unittest.TestCase):
             A.for_architecture("qwen4exp").split_source(self.model(self.tensors()), {**self.MD, "qwen4exp.nextn_predict_layers": 3})
 
 
+class DetachedPleTest(unittest.TestCase):
+    """A single Qwen4 trunk plus the table extracted from a different GGUF split."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.out = root / "test.basalt"
+        self.trunk, self.table = root / "trunk.gguf", root / "ngram.gguf"
+        self.g = g = GGUFWriter()
+        g.add("general.architecture", "qwen4exp")
+        g.add("qwen4exp.block_count", 2)
+        g.add("qwen4exp.embedding_length", 2048)
+        g.add("qwen4exp.embedding_length_per_layer_input", 128)
+        g.add("qwen4exp.ple.layers", [1])
+        g.add("qwen4exp.ple.layer_multipliers", [17, 19, 23])
+        g.add("qwen4exp.ple.head_vocab_sizes", [31] * 16)
+        g.add("qwen4exp.ple.head_offsets", [i * 31 for i in range(16)])
+        g.add("tokenizer.ggml.model", "gpt2")
+        g.add("tokenizer.ggml.tokens", ["a", "b", "ab"])
+        g.add("tokenizer.ggml.merges", ["a b"])
+        g.add("tokenizer.chat_template", "{{ x }}")
+        g.add_raw("blk.1.ple_key.weight", [32, 32], "BF16", bytes(2048))
+        g.add_raw("token_embd.weight", [32, 3], "Q8_0", bytes(102))
+        g.write(self.trunk)
+        self.name = "per_layer_token_embd.weight"
+        self.data = b"".join(b"\x00\x30" + bytes((i + j) % 256 for j in range(32)) for i in range(4 * 512))
+        self.write_table()
+
+    def write_table(self, *, shape=(128, 512), kind="Q8_0", extra=False, unknown_meta=False):
+        g = GGUFWriter()
+        if unknown_meta:
+            g.add("transform.type", "unknown")
+        g.add("split.no", 1)
+        g.add("split.count", 2)
+        g.add("split.tensors.count", 912)  # donor's table-only second shard, not the trunk's tensor count
+        g.add_raw(self.name, list(shape), kind, self.data)
+        if extra:
+            g.add_raw("extra", [32], "Q8_0", bytes(34))
+        g.write(self.table)
+
+    def cli(self, *args):
+        return subprocess.run([sys.executable, str(Path(convert.__file__)), "--gguf", str(self.trunk), *args],
+                              capture_output=True, text=True)
+
+    def test_convert_and_verify_detached_table(self):
+        args = ["--ple-gguf", str(self.table)]
+        dry = self.cli(*args, "--no-vision", "--dry-run", "--out", str(self.out))
+        self.assertEqual(dry.returncode, 0, dry.stderr + dry.stdout)
+        self.assertFalse(self.out.exists())
+        run = self.cli(*args, "--no-vision", "--out", str(self.out))
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        pack = ModelFile(str(self.out))
+        meta = json.loads(pack.read("meta"))
+        self.assertEqual([s["path"] for s in meta["sources"]], [self.trunk.name, self.table.name])
+        self.assertFalse(any(k.startswith("split.") for k in meta["gguf_kv"]))
+        entry = meta["tensors"][self.name]
+        self.assertEqual(pack.read("gguf")[entry["offset"]:entry["offset"] + entry["bytes"]], self.data)
+        run = self.cli(*args, "--verify", str(self.out))
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        vcli = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "verify_pack.py"),
+                               str(self.out), "--gguf", str(self.trunk), "--ple-gguf", str(self.table),
+                               "--max-ram", "256M", "--workers", "1"], capture_output=True, text=True)
+        self.assertEqual(vcli.returncode, 0, vcli.stderr + vcli.stdout)
+        with self.table.open("r+b") as f:
+            f.seek(-1, 2)
+            f.write(b"\x00")
+        run = self.cli(*args, "--verify", str(self.out))
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn(self.name + ": bytes differ", run.stdout)
+
+    def test_verify_checks_the_hash_parameters(self):
+        args = ["--ple-gguf", str(self.table)]
+        run = self.cli(*args, "--no-vision", "--out", str(self.out))
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.g.add("qwen4exp.ple.layer_multipliers", [17, 19, 29])
+        self.g.write(self.trunk)
+        run = self.cli(*args, "--verify", str(self.out))
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("PLE metadata differs", run.stderr)
+
+    def test_even_force_cannot_overwrite_either_source(self):
+        for path in (self.trunk, self.table):
+            before = path.read_bytes()
+            run = self.cli("--ple-gguf", str(self.table), "--no-vision", "--force", "--out", str(path))
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn("cannot overwrite", run.stderr)
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_missing_table_cannot_produce_an_unloadable_pack(self):
+        run = self.cli("--no-vision", "--out", str(self.out))
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("--ple-gguf", run.stderr)
+        self.assertFalse(self.out.exists())
+        with self.assertRaisesRegex(S.ConvertError, "shard 1 of 2"):
+            S.SourceModel([self.trunk, self.table])  # repeating --gguf remains strict
+
+    def test_reject_invalid_or_unrelated_table(self):
+        for case in [dict(shape=(160, 512)), dict(shape=(128, 495)), dict(shape=(128, 1024)),
+                     dict(kind="IQ4_NL"), dict(extra=True), dict(unknown_meta=True)]:
+            with self.subTest(case=case), self.assertRaises(S.ConvertError):
+                self.write_table(**case)
+                S.SourceModel([self.trunk], ple_gguf=self.table)
+        self.write_table()
+        with self.table.open("r+b") as f:
+            f.truncate(self.table.stat().st_size - 1)
+        with self.assertRaisesRegex(S.ConvertError, "truncated"):
+            S.SourceModel([self.trunk], ple_gguf=self.table)
+
+    def test_refuse_wrong_head_offsets_and_table_replacement(self):
+        self.g.add("qwen4exp.ple.head_offsets", [0] * 16)
+        self.g.write(self.trunk)
+        with self.assertRaisesRegex(S.ConvertError, "offsets"):
+            S.SourceModel([self.trunk], ple_gguf=self.table)
+        self.g.add_raw(self.name, [128, 512], "Q8_0", self.data)
+        self.g.write(self.trunk)
+        with self.assertRaisesRegex(S.ConvertError, "already contains"):
+            S.SourceModel([self.trunk], ple_gguf=self.table)
+
+    def test_reject_non_qwen4exp_trunk_and_bad_flag_combinations(self):
+        other = self.out.with_name("other.gguf")
+        gw = GGUFWriter()
+        gw.add("general.architecture", "hy_v4_flash")
+        gw.add_raw("token_embd.weight", [32, 3], "Q8_0", bytes(102))
+        gw.write(other)
+        run = subprocess.run([sys.executable, str(Path(convert.__file__)), "--gguf", str(other),
+                              "--ple-gguf", str(self.table), "--no-vision", "--out", str(self.out)],
+                             capture_output=True, text=True)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("qwen4exp", run.stderr)
+        run = self.cli("--ple-gguf", str(self.table), "--gguf", str(self.table), "--no-vision", "--out", str(self.out))
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("--ple-gguf", run.stderr)
+
+
 @unittest.skipUnless(os.environ.get("BASALT_QWEN4_GGUF_DIR"), "set BASALT_QWEN4_GGUF_DIR to convert llama.cpp's tiny Qwen4 GGUFs")
 class TinyGgufTest(unittest.TestCase):
     def convert(self, kind):

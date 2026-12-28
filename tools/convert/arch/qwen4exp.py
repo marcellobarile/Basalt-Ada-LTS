@@ -34,6 +34,7 @@ FORM = {
 }
 # PLE key encodings the engine reads natively; other quantized keys need --compat-bf16
 NATIVE_PLE_KEY = {"Q2_0", "Q8_0"}
+PLE_TABLE = "per_layer_token_embd.weight"
 
 
 class Qwen4Exp(Arch):
@@ -42,11 +43,68 @@ class Qwen4Exp(Arch):
     # the vision encoder reads the projector's matrices as BF16/F32, llama.cpp writes them as F16 (pack_vision)
     vision_projector_types = True
     # the PLE table comes from the `gguf` section, never the dense pool
-    not_in_dense = frozenset({"per_layer_token_embd.weight"})
+    not_in_dense = frozenset({PLE_TABLE})
     sampling_kv = {"general.sampling.temp": 1.0, "general.sampling.top_p": 0.95, "general.sampling.top_k": 20}
 
     def native(self, name, type_name):
         return self.form_of(name) is None or (re.fullmatch(r"blk\.\d+\.ple_key\.weight", name) is not None and type_name in NATIVE_PLE_KEY)
+
+    def check_tensors(self, tensors):
+        # Same condition as engine_run.cpp. Don't spend tens of GiB writing a pack the loader will reject.
+        if "blk.1.ple_key.weight" in tensors and PLE_TABLE not in tensors:
+            from model_sections import ConvertError
+            raise ConvertError(f"missing {PLE_TABLE}; for a detached Qwen4 table pass --ple-gguf FILE")
+
+    @staticmethod
+    def check_ple_cli(a, ap, source_architecture):
+        """Validate --ple-gguf flag combinations and source overwrite protection before conversion or verify."""
+        if a.ple_gguf is None:
+            return
+        if not a.gguf or len(a.gguf) != 1 or a.checkpoint or a.nvfp4 or a.exl3 or a.splice \
+                or a.into or a.roll_back or a.undo_dir or a.requant_dense_q6k or a.dspark \
+                or a.dfly or a.dmtp or a.dflash2 or a.drafter or a.vision_from:
+            ap.error("--ple-gguf needs a single Qwen4-35B --gguf trunk")
+        if a.out and Path(a.out).exists() and any(Path(p).is_file() and Path(a.out).samefile(p) for p in (a.gguf[0], a.ple_gguf)):
+            ap.error("--out cannot overwrite the trunk or --ple-gguf")
+        if Path(a.gguf[0]).is_file() and source_architecture(Path(a.gguf[0])) != "qwen4exp":
+            ap.error("--ple-gguf needs a qwen4exp trunk")
+
+    @staticmethod
+    def check_ple_sidecar(trunk, table):
+        """A stand-alone Qwen4-35B trunk plus an explicitly supplied n-gram table, not two shards of one export."""
+        from model_sections import ConvertError
+        kv = trunk.metadata
+        names = {t.name for t in trunk.tensors}
+        width = QWEN4_35B_WIDTH // 16
+        if kv.get("general.architecture") != "qwen4exp" or kv.get("qwen4exp.embedding_length") != QWEN4_35B_WIDTH \
+                or kv.get("qwen4exp.ple.layers") != [1] or "blk.1.ple_key.weight" not in names \
+                or kv.get("qwen4exp.embedding_length_per_layer_input") != width \
+                or kv.get("qwen4exp.ple.ngram_size", 3) != 3 or kv.get("qwen4exp.ple.heads_per_ngram", 8) != 8:
+            raise ConvertError("--ple-gguf needs a Qwen4-35B trunk with one PLE layer at block 1")
+        if PLE_TABLE in names:
+            raise ConvertError(f"{trunk.path.name} already contains {PLE_TABLE}")
+        if len(table.tensors) != 1 or table.tensors[0].name != PLE_TABLE:
+            raise ConvertError(f"{table.path.name}: expected only {PLE_TABLE}")
+        # A detached table can retain the donor's split.* keys. Never let them or any model's
+        # tokenizer/architecture metadata override the trunk, nor accept unknown weight transforms.
+        extra = table.metadata.keys() - {"split.no", "split.count", "split.tensors.count", "general.alignment"}
+        if extra:
+            raise ConvertError(f"{table.path.name}: unexpected table metadata: {sorted(extra)[0]}")
+        sizes = kv.get("qwen4exp.ple.head_vocab_sizes")
+        offsets = kv.get("qwen4exp.ple.head_offsets")
+        mult = kv.get("qwen4exp.ple.layer_multipliers")
+        if not isinstance(sizes, list) or len(sizes) != 16 or any(type(n) is not int or n <= 0 for n in sizes) \
+                or offsets != [sum(sizes[:i]) for i in range(16)] or not isinstance(mult, list) or len(mult) != 3 \
+                or any(type(n) is not int or not 0 < n < 2**64 for n in mult) or sum(sizes) > 2**32:
+            raise ConvertError(f"{trunk.path.name}: invalid PLE head sizes, offsets or multipliers")
+        t = table.tensors[0]
+        rows = sum(sizes)
+        # The 35B table has 160,003,086 addressable rows and is padded to a multiple of 512.
+        if t.type_name != "Q8_0" or len(t.shape) != 2 or t.shape[0] != width or t.shape[1] not in (rows, (rows + 511) // 512 * 512):
+            raise ConvertError(f"{table.path.name}: expected Q8_0 [{width}, {rows}] (optionally padded to 512 rows), "
+                               f"got {t.type_name} {t.shape}")
+        if t.offset != 0 or table.data_start + t.expected_bytes() > table.path.stat().st_size:
+            raise ConvertError(f"{table.path.name}: invalid offset or truncated {PLE_TABLE}")
 
     def split_source(self, model, kv):
         """llama.cpp's converter writes the matmuls that read one input as one weight [a | b] (rows of a, then rows of b) when the

@@ -21,6 +21,7 @@
         [--name NAME] [--workers N] [--force]
 Inputs
   --gguf FILE        the model's GGUF: shard 1 of a split model (the others are found beside it) or --gguf per shard
+  --ple-gguf FILE    Qwen4-35B: detached Q8_0 n-gram table for an unsplit trunk, also for --verify
   --sections-from BASE.basalt  with --gguf: the drafter, DSpark and vision sections are copied from BASE byte for byte
                      (BASE's vocabulary must be the GGUF's; an unused id may be [PADn] in one and <|reserved_token_n|> in
                      the other); replaces --mmproj, --mtp-*, --draft-vocab and --dspark. A tensor with a section of its own
@@ -311,7 +312,7 @@ def convert(a) -> None:
         print("reading the source GGUFs ...", flush=True)
         model = S.SourceModel(paths, frozenset(arch.own_sections) if base is not None else frozenset(),
                               size_of=lambda name, t: arch.own_section_bytes(name, t),
-                              ignore_meta=getattr(a, "ignore_meta", ()) or ())
+                              ignore_meta=getattr(a, "ignore_meta", ()) or (), ple_gguf=getattr(a, "ple_gguf", None))
         arch.split_source(model, {k: v for g in model.files for k, v in g.metadata.items()})
         kv, tensors = source_tensors(model, arch.own_sections)
         own = {n: model.where[n][1] for n in arch.own_sections if n in model.where}
@@ -591,6 +592,7 @@ def main():
                          "else from the checkpoint or the GGUF")
     ap.add_argument("--gguf", action="append", metavar="FILE",
                     help="the model's GGUF: shard 1 of a split model (the others are found beside it), or repeat per shard")
+    ap.add_argument("--ple-gguf", metavar="FILE", help="Qwen4-35B: separate Q8_0 n-gram GGUF for --gguf or --verify")
     ap.add_argument("--mmproj", help="vision projector GGUF (required unless --no-vision)")
     ap.add_argument("--vision-from", metavar="PATH",
                     help="with a Muse Glimmer IQ3_S GGUF: copy the v.* vision tower and its metadata from this Muse "
@@ -709,9 +711,9 @@ def main():
     ap.add_argument("--dry-run", action="store_true",
                     help="with --gguf (except inkling2): print every section's offset and size without writing the output pack")
     a = ap.parse_args()
+    S.QWEN.check_ple_cli(a, ap, source_architecture)
     if a.vision_from and not a.gguf:               # a BF16 Muse Glimmer checkpoint: the NVFP4 release its tower comes from
-        if not Path(a.vision_from).is_dir():
-            ap.error(f"missing input: {a.vision_from}")
+        if not Path(a.vision_from).is_dir(): ap.error(f"missing input: {a.vision_from}")
         if not (a.checkpoint and checkpoint_model_type(Path(a.checkpoint)) == "muse_glimmer"):
             ap.error("--vision-from DIR goes with a BF16 Muse Glimmer --checkpoint")
     if a.drafter_hc_mean and not (a.drafter and a.into):
@@ -742,10 +744,8 @@ def main():
     if a.experts_mxfp8 and (not a.checkpoint or a.sections_from):
         ap.error("--experts-mxfp8 goes with a --checkpoint (gemma4 or Qwen4 MoE) and no --sections-from, or with --splice and a qwen4exp --checkpoint")
     a.trunk_bf16 = (a.trunk == "bf16")
-    if a.dry_run and (
-        a.mtp or a.splice or a.into or a.roll_back or a.undo_dir or a.verify
-        or (not a.gguf and not (a.requant_dense_q6k or a.exl3 or a.checkpoint))
-    ):
+    if a.dry_run and (a.mtp or a.splice or a.into or a.roll_back or a.undo_dir or a.verify
+                      or (not a.gguf and not (a.requant_dense_q6k or a.exl3 or a.checkpoint))):
         ap.error("--dry-run goes with --gguf conversion only")
     if a.mtp:
         if not a.splice or not a.checkpoint or not a.out or a.one_copy or a.ple_q or a.head_i8 or a.hc_fp8 or a.drafter \
@@ -827,12 +827,12 @@ def main():
         sys.exit(0 if ok else 1)
     if a.verify:
         if not a.gguf or a.out or a.sections_from or a.checkpoint or a.dspark or a.dflash2:
-            ap.error("--verify takes --gguf and nothing else")
+            ap.error("--verify needs --gguf and optionally --ple-gguf")
         if source_architecture(Path(a.gguf[0])) == "muse-glimmer":
             return convert_muse_gguf(a, ap)
         import verify_pack
         try:
-            ok = verify_pack.verify(a.verify, a.gguf, a.workers)
+            ok = verify_pack.verify(a.verify, a.gguf, a.workers, ple_gguf=a.ple_gguf)
         except S.ConvertError as e:
             die(str(e))
         sys.exit(0 if ok else 1)
