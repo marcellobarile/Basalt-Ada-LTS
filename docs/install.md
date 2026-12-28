@@ -18,15 +18,27 @@ whose name contains `windows-x64`, `linux-x64` or `linux-arm64` for your system.
 Use **Extract All** on Windows or your archive manager on Linux. Open a terminal in the extracted folder
 where you see `bin`, `serve`, `pyproject.toml` and `uv.lock` together.
 
-Run `uv sync --locked` there. This creates a private Python environment in `.venv`. Leave it in place.
-Check the installation before downloading a model.
+Run the included setup script to install the remaining runtime dependencies in one step:
+
+| System | Automatic setup |
+| --- | --- |
+| Windows | `.\install.ps1` (or double-click `Install-Basalt.bat`) |
+| Linux (x64 / arm64) | `./install.sh` |
+
+The setup script:
+- copies NVIDIA cuBLAS 13 (`cublas64_13.dll` + `cublasLt64_13.dll` on Windows; `libcublas.so.13` + `libcublasLt.so.13` on Linux) from a local CUDA 13 installation if present, or downloads NVIDIA's official CUDA 13.0.2 redistributable with SHA-256 verification and places the runtime libraries into `bin/`;
+- downloads compatible shared FFmpeg LGPL runtime libraries into `bin/` for video input (pass `-SkipFfmpeg` / `--skip-ffmpeg` to skip);
+- installs `uv` if missing and runs `uv sync --locked` to create the private Python environment in `.venv` (leave `.venv` in place);
+- runs `basalt doctor` to verify the GPU, driver, cuBLAS, FFmpeg and Python environment.
+
+To set up manually instead, run `uv sync --locked`, place the cuBLAS 13 libraries in `bin/` (or on `PATH` / the system loader path), and check the installation before downloading a model:
 
 | System | Command |
 | --- | --- |
 | Windows | `.\bin\basalt.exe doctor` |
 | Linux | `./bin/basalt doctor` |
 
-Resolve any failed check first. If Windows reports a missing cuBLAS DLL, check that the CUDA 13 library folder
+Resolve any failed check first. If Windows reports a missing cuBLAS DLL, re-run `.\install.ps1` or check that the CUDA 13 library folder
 is on PATH and reopen PowerShell after changing it.
 
 ## 3. Load one model

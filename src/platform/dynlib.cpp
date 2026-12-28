@@ -127,11 +127,17 @@ DynLib DynLib::open_app(const std::string& file) { return open_app(file, std::st
 
 DynLib DynLib::open_app(const std::string& file, const std::string& prefer_dir) {
     DynLib lib;
-    if (!prefer_dir.empty() && prefer_dir[0] == '/') {
-        const std::string full = prefer_dir + (prefer_dir.back() == '/' ? "" : "/") + file;
+    auto try_dir = [&](const std::string& dir) {
+        if (dir.empty() || dir[0] != '/') return false;
+        const std::string full = dir + (dir.back() == '/' ? "" : "/") + file;
         lib.h_ = dlopen(full.c_str(), RTLD_NOW | RTLD_LOCAL);
-        if (lib.h_ != nullptr) return lib;
-    }
+        return lib.h_ != nullptr;
+    };
+    if (try_dir(prefer_dir)) return lib;
+    // Match Windows: check the executable's own directory (bin/) before falling back to the system loader, never CWD.
+    const std::string self = module_path();
+    const size_t cut = self.find_last_of('/');
+    if (cut != std::string::npos && try_dir(self.substr(0, cut))) return lib;
     lib.h_ = dlopen(file.c_str(), RTLD_NOW | RTLD_LOCAL);
     const char* why = lib.h_ == nullptr ? dlerror() : nullptr;
     t_open_error = why != nullptr ? why : (lib.h_ == nullptr ? file + " did not load" : "");

@@ -233,11 +233,17 @@ Make sure you have:
 - Python 3.12 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/) for the local server (run `uv sync --locked` in the archive to make its `.venv`).
 - Enough system RAM and storage for your selected model.
 
-**Important:** The release archive does not include the CUDA libraries.
-A driver-only installation is not sufficient.
+**Important:** The release archive does not bundle the NVIDIA CUDA
+libraries or Python environment. After extracting a release archive,
+run the included setup script to install cuBLAS 13 into `bin/`,
+optional FFmpeg runtime libraries for video input, `uv`, and `.venv`
+(`uv sync --locked`), then verify with `basalt doctor`:
 
-[Download the NVIDIA CUDA
-Toolkit](https://developer.nvidia.com/cuda-downloads).
+- **Windows:** `.\install.ps1` (or double-click `Install-Basalt.bat`)
+- **Linux (x64 / arm64):** `./install.sh`
+
+See [Install from a release](docs/install.md) for manual steps and
+options (`-SkipFfmpeg` / `--skip-ffmpeg`, `-Force` / `--force`).
 
 ### 3. Download a model
 

@@ -24,7 +24,7 @@ def test_package_includes_bench_device_helper(tmp_path, windows, monkeypatch):
     (tmp_path / "bin").mkdir()
     for name in set(package.EXECUTABLES) | {"basalt-device"}:
         (tmp_path / "bin" / (name + suffix)).touch()
-    for rel in package.FILES + package.TOOLS + package.WINDOWS_FILES:
+    for rel in package.FILES + package.TOOLS + package.WINDOWS_FILES + package.LINUX_FILES:
         path = tmp_path / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
@@ -38,6 +38,9 @@ def test_package_includes_bench_device_helper(tmp_path, windows, monkeypatch):
     assert f"bin/basalt-device{suffix}" in executables
     for rel in package.WINDOWS_FILES:
         assert (rel in names) == windows
+    for rel in package.LINUX_FILES:
+        assert (rel in names) == (not windows)
+        assert (rel in executables) == (not windows)
 
     tag = "Basalt-RTX40-v0.3.21-beta.1"
     (tmp_path / "version-rtx40.txt").write_text(tag)
@@ -178,3 +181,40 @@ def test_release_signs_and_verifies_the_named_signature(tmp_path):
     subprocess.run(verify, cwd=tmp_path, check=True)
     manifest.write_text('{"schema":2}')
     assert subprocess.run(verify, cwd=tmp_path).returncode != 0
+
+
+@pytest.mark.skipif(sys.platform != "win32" or not shutil.which("powershell.exe"), reason="Windows PowerShell test")
+def test_install_ps1_copies_local_cublas_into_bin(tmp_path):
+    root = Path(__file__).parents[1]
+    script = root / "install.ps1"
+    help_run = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Help"],
+        capture_output=True, text=True, check=False,
+    )
+    assert help_run.returncode == 0 and "Basalt-RTX40 Windows Installer" in help_run.stdout
+
+    fake_cuda = tmp_path / "cuda"
+    (fake_cuda / "bin" / "x64").mkdir(parents=True)
+    (fake_cuda / "bin" / "x64" / "cublas64_13.dll").write_bytes(b"cublas-test")
+    (fake_cuda / "bin" / "x64" / "cublasLt64_13.dll").write_bytes(b"cublasLt-test")
+    install_root = tmp_path / "install"
+    install_root.mkdir()
+    env = dict(os.environ, CUDA_PATH=str(fake_cuda))
+    run = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+         "-Root", str(install_root), "-SkipFfmpeg", "-SkipUv", "-SkipDoctor"],
+        env=env, capture_output=True, text=True, check=False,
+    )
+    assert run.returncode == 0, run.stdout + "\n" + run.stderr
+    assert (install_root / "bin" / "cublas64_13.dll").read_bytes() == b"cublas-test"
+    assert (install_root / "bin" / "cublasLt64_13.dll").read_bytes() == b"cublasLt-test"
+
+
+@pytest.mark.skipif(not shutil.which("bash"), reason="requires bash")
+def test_install_sh_syntax_and_help():
+    root = Path(__file__).parents[1]
+    script = root / "install.sh"
+    assert subprocess.run(["bash", "-n", str(script)], check=False).returncode == 0
+    if sys.platform != "win32":
+        help_run = subprocess.run(["bash", str(script), "--help"], capture_output=True, text=True, check=False)
+        assert help_run.returncode == 0 and "Basalt-RTX40 Linux Installer" in help_run.stdout

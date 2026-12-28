@@ -17,8 +17,13 @@ target_include_directories(cublas_library PUBLIC ${BASALT_CMAKE_ROOT}/include ${
 target_link_libraries(cublas_library PUBLIC platform warnings)
 
 option(BASALT_CUDA_RUNPATH "Linux: give each program the CUDA toolkit's library folder as its RUNPATH, so it finds cuBLAS there" ON)
-if(BASALT_CUDA_RUNPATH AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  # INTERFACE: every program that links cublas_library holds the dlopen call, so the path goes on the program;
-  # --enable-new-dtags makes it a RUNPATH (searched after LD_LIBRARY_PATH), not an RPATH
-  target_link_options(cublas_library INTERFACE "LINKER:--enable-new-dtags,-rpath,${CUDAToolkit_LIBRARY_DIR}")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  if(BASALT_CUDA_RUNPATH)
+    # INTERFACE: every program that links cublas_library holds the dlopen call, so the path goes on the program;
+    # --enable-new-dtags makes it a RUNPATH (searched after LD_LIBRARY_PATH), not an RPATH
+    target_link_options(cublas_library INTERFACE "LINKER:--enable-new-dtags,-rpath,${CUDAToolkit_LIBRARY_DIR}")
+  else()
+    # Release archives drop the build machine's toolkit path; $ORIGIN lets portable installs keep cuBLAS in bin/.
+    target_link_options(cublas_library INTERFACE "LINKER:--enable-new-dtags,-rpath,\$ORIGIN")
+  endif()
 endif()
