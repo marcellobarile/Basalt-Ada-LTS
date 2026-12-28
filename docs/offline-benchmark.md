@@ -58,15 +58,15 @@ The batch wrapper also honours `BASALT_BENCH_NO_PAUSE=1` for scripted runs.
 .\Run-Basalt-RTX40-Bench.bat
 
 # Standard run on one model and KV format
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Basalt-RTX40-offline-bench-v1.ps1 `
+powershell -NoProfile -File .\Basalt-RTX40-offline-bench-v1.ps1 `
   -ModelPath .\models\Qwen4-35B-A3B-NVFP4.basalt -Kv int8 -MaxContext 262144
 
 # Machine-readable check without loading the model
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Basalt-RTX40-offline-bench-v1.ps1 `
+powershell -NoProfile -File .\Basalt-RTX40-offline-bench-v1.ps1 `
   -ListKv -ModelPath .\models\Qwen4-35B-A3B-NVFP4.basalt
 
 # Optional engine flags
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Basalt-RTX40-offline-bench-v1.ps1 `
+powershell -NoProfile -File .\Basalt-RTX40-offline-bench-v1.ps1 `
   -ModelPath .\models\Qwen4-35B-A3B-NVFP4.basalt -Kv int8 `
   -EngineArgs "--resident-experts --ple-io direct --ram-reserve-mib 5120 --vram-reserve-mib 256 --pool-workers 23 --max-running 1"
 ```

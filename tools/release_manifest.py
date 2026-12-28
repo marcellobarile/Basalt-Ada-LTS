@@ -2,7 +2,7 @@
 """Writes release.json, the manifest of a release: the version, tag and commit, the CUDA toolkit and the lowest NVIDIA driver
 release it needs, and the name, size and SHA-256 of every archive attached to the release.
 
-    python tools/release_manifest.py --tag v0.7.4 --commit SHA --assets DIR --meta DIR --out release.json
+    python tools/release_manifest.py --tag Basalt-RTX40-v0.3.20 --commit SHA --assets DIR --meta DIR --out release.json
 
 Every file in --assets is an asset; the manifest and its signature are written elsewhere. --meta holds one
 `<platform>.json` per archive, written by that archive's build job: {"cuda_version": "13.0.2"}, the toolkit it was built
@@ -17,8 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-TAG = re.compile(r"v(\d+\.\d+\.\d+)")
-ARCHIVE = re.compile(r"basalt-v\d+\.\d+\.\d+-(?P<platform>[a-z0-9-]+)\.(?:tar\.gz|zip)")
+from package_release import LEGACY_TAG, PLATFORMS, RTX40_TAG, archive_name
 
 
 def sha256_of(path: Path) -> str:
@@ -30,20 +29,21 @@ def sha256_of(path: Path) -> str:
 
 
 def manifest(tag: str, commit: str, assets: Path, meta: Path, min_driver: int) -> dict:
-    m = TAG.fullmatch(tag)
-    if not m:
-        raise ValueError(f"tag {tag!r} is not v<major>.<minor>.<patch>")
+    m = RTX40_TAG.fullmatch(tag)
+    if not m and not LEGACY_TAG.fullmatch(tag):
+        raise ValueError(f"invalid release tag {tag!r}")
+    version = (m[1] if m else tag)[1:]
+    expected = {archive_name(tag, platform): platform for platform in PLATFORMS}
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError(f"commit {commit!r} is not a full SHA-1")
-    files = sorted(p for p in assets.iterdir() if p.is_file())
+    files = sorted(assets.iterdir())
     if not files:
         raise ValueError(f"{assets} holds no files")
     out = []
     for p in files:
-        a = ARCHIVE.fullmatch(p.name)
-        if not a:
-            raise ValueError(f"{p.name} is not a release archive (basalt-<tag>-<platform>.tar.gz or .zip)")
-        platform = a["platform"]
+        if p.name not in expected or p.is_symlink() or not p.is_file():
+            raise ValueError(f"{p.name} is not a release archive for {tag}")
+        platform = expected[p.name]
         sidecar = meta / f"{platform}.json"
         if not sidecar.is_file():
             raise ValueError(f"{sidecar} is missing: the build of {p.name} wrote no toolkit version")
@@ -52,7 +52,7 @@ def manifest(tag: str, commit: str, assets: Path, meta: Path, min_driver: int) -
             raise ValueError(f"{sidecar} has no cuda_version")
         out.append({"name": p.name, "platform": platform, "size": p.stat().st_size, "sha256": sha256_of(p),
                     "cuda_version": cuda})
-    return {"schema": 1, "version": m[1], "tag": tag, "commit": commit, "min_driver": min_driver, "assets": out}
+    return {"schema": 1, "version": version, "tag": tag, "commit": commit, "min_driver": min_driver, "assets": out}
 
 
 def main() -> int:

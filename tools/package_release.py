@@ -27,6 +27,7 @@ from pathlib import Path
 EXECUTABLES = ("basalt", "basalt-bench", "basalt-device", "basalt-vision")
 RTX40_TAG = re.compile(r"Basalt-RTX40-(v\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)")   # this line's releases, optional -pre-release suffix
 LEGACY_TAG = re.compile(r"v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?")     # upstream-style tags from before the RTX40 names
+PLATFORMS = ("linux-x64", "linux-arm64", "windows-x64", "windows-arm64")
 TOOLS = ("tools/tokenizer.py", "tools/model_file.py", "tools/migrations/config_v1_to_v2.py",
          "tools/gguf_reader.py", "tools/gguf_writer.py", "tools/ggufq.py")   # the converter's own imports
 FILES = ("pyproject.toml", "uv.lock", "LICENSE", "THIRD_PARTY_LICENSES", "README.md", "data/flags.toml")
@@ -35,6 +36,16 @@ WINDOWS_FILES = ("Run-Basalt-RTX40-Bench.bat", "Basalt-RTX40-offline-bench-v1.ps
 TREES = ("serve", "data/profiles", "data/draft-vocab", "data/bench", "docs", "tools/convert")
 SKIP_DIRS = {"__pycache__", "tests", "img", "community", "assets"}   # docs/img, docs/community, docs/assets are web-only
 SKIP_SUFFIXES = (".pyc", ".dll", ".lib", ".exp", ".pdb")           # build artifacts of the converter's optional DLL
+
+
+def archive_name(tag: str, platform: str) -> str:
+    """The packager and signer must agree on the exact filename, including prerelease suffixes."""
+    if platform not in PLATFORMS or not (RTX40_TAG.fullmatch(tag) or LEGACY_TAG.fullmatch(tag)):
+        raise ValueError(f"invalid tag or platform: {tag!r}, {platform!r}")
+    prefix = f"basalt-{tag}"
+    if RTX40_TAG.fullmatch(tag):
+        prefix = "basalt-rtx40-" + tag.removeprefix("Basalt-RTX40-")
+    return f"{prefix}-{platform}" + (".zip" if platform.startswith("windows") else ".tar.gz")
 
 
 def members(root: Path, windows: bool) -> list[tuple[Path, str, bool]]:
@@ -73,7 +84,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--tag", required=True, help="the release tag, v<major>.<minor>.<patch>")
     ap.add_argument("--platform", required=True,
-                    choices=("linux-x64", "linux-arm64", "windows-x64", "windows-arm64"))
+                    choices=PLATFORMS)
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1], help="the built tree")
     ap.add_argument("--out", type=Path, default=Path("dist"))
     a = ap.parse_args()
@@ -92,9 +103,9 @@ def main() -> int:
         if not version or a.tag[1:].split("-")[0] != version.group(1):
             sys.exit(f"package_release: tag {a.tag} does not match the CMakeLists version {version and version.group(1)}")
     windows = a.platform.startswith("windows")
-    top = f"basalt-rtx40-{rtx40.group(1)}-{a.platform}" if rtx40 else f"basalt-{a.tag}-{a.platform}"
     a.out.mkdir(parents=True, exist_ok=True)
-    path = a.out / (top + (".zip" if windows else ".tar.gz"))
+    path = a.out / archive_name(a.tag, a.platform)
+    top = path.name.removesuffix(".zip" if windows else ".tar.gz")
     files = members(a.root.resolve(), windows)
     if windows:
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:

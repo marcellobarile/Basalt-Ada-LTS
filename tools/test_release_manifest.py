@@ -1,9 +1,15 @@
 import hashlib
 import json
+import os
+import shutil
+import subprocess
 import sys
+import tarfile
+import zipfile
 from pathlib import Path
 
 import pytest
+import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
 import package_release as package
@@ -13,7 +19,7 @@ SHA = "a" * 40
 
 
 @pytest.mark.parametrize("windows", [False, True])
-def test_package_includes_bench_device_helper(tmp_path, windows):
+def test_package_includes_bench_device_helper(tmp_path, windows, monkeypatch):
     suffix = ".exe" if windows else ""
     (tmp_path / "bin").mkdir()
     for name in set(package.EXECUTABLES) | {"basalt-device"}:
@@ -32,6 +38,25 @@ def test_package_includes_bench_device_helper(tmp_path, windows):
     assert f"bin/basalt-device{suffix}" in executables
     for rel in package.WINDOWS_FILES:
         assert (rel in names) == windows
+
+    tag = "Basalt-RTX40-v0.3.21-beta.1"
+    (tmp_path / "version-rtx40.txt").write_text(tag)
+    platform = "windows-x64" if windows else "linux-arm64"
+    out = tmp_path / "dist"
+    monkeypatch.setattr(sys, "argv", ["package_release", "--tag", tag, "--root", str(tmp_path),
+                                     "--platform", platform, "--out", str(out)])
+    assert package.main() == 0
+    (tmp_path / f"{platform}.json").write_text('{"cuda_version":"13.0.2"}')
+    manifest = rm.manifest(tag, SHA, out, tmp_path, 580)
+    assert manifest["version"] == "0.3.21-beta.1"
+    asset, = manifest["assets"]
+    top = f"basalt-rtx40-v0.3.21-beta.1-{platform}"
+    assert asset["name"] == top + (".zip" if windows else ".tar.gz")
+    archive = out / asset["name"]
+    assert asset["sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
+    with zipfile.ZipFile(archive) if windows else tarfile.open(archive) as packed:
+        paths = packed.namelist() if windows else packed.getnames()
+        assert set(paths) == {f"{top}/{name}" for name in names}
 
 
 def test_container_image_ships_every_release_tree():
@@ -84,3 +109,48 @@ def test_stray_file_missing_sidecar_and_empty_folder(tmp_path):
     empty.mkdir()
     with pytest.raises(ValueError, match="no files"):
         rm.manifest("v1.2.3", SHA, empty, meta, 580)
+
+
+@pytest.mark.parametrize("filename", [
+    "basalt-rtx40-v0.3.19-windows-x64.zip", "basalt-v0.3.20-windows-x64.zip",
+    "basalt-rtx40-v0.3.20-windows-x64.tar.gz", "basalt-rtx40-v0.3.20-linux-x64.zip",
+    "basalt-rtx40-v0.3.20-unknown.zip",
+])
+def test_rtx40_manifest_refuses_mismatched_asset(tmp_path, filename):
+    (tmp_path / filename).write_bytes(b"wrong")
+    with pytest.raises(ValueError, match="not a release archive"):
+        rm.manifest("Basalt-RTX40-v0.3.20", SHA, tmp_path, tmp_path, 580)
+
+
+@pytest.mark.skipif(not shutil.which("jq") or not shutil.which("bash"), reason="requires release runner tools")
+def test_release_requires_all_platforms_and_exact_scanned_zip(tmp_path):
+    root = Path(__file__).parents[1]
+    jobs = yaml.safe_load((root / ".github/workflows/release.yml").read_text())["jobs"]
+    upload = jobs["upload"]
+    assert "defender" in upload["needs"]
+    check = next(step for step in upload["steps"] if "WINDOWS_SHA256" in step.get("env", {}))
+    assert check["env"]["WINDOWS_SHA256"] == "${{ needs.defender.outputs.digest }}"
+    dist = tmp_path / "dist"
+    meta = tmp_path / "meta"
+    dist.mkdir()
+    meta.mkdir()
+    tag = "Basalt-RTX40-v0.3.20"
+    for row in jobs["build"]["strategy"]["matrix"]["include"]:
+        platform = row["platform"]
+        (dist / package.archive_name(tag, platform)).write_bytes(platform.encode())
+        (meta / f"{platform}.json").write_text('{"cuda_version":"13.0.2"}')
+    win = dist / package.archive_name(tag, "windows-x64")
+    scanned = rm.sha256_of(win).upper()
+
+    def run(digest):
+        env = dict(os.environ, WINDOWS_SHA256=digest, TAG=tag, GITHUB_SHA=SHA)
+        command = check["run"].replace("python3 tools/release_manifest.py", '"$PYTHON" "$MANIFEST"')
+        env.update(PYTHON=sys.executable, MANIFEST=str(root / "tools/release_manifest.py"))
+        return subprocess.run(["bash", "-c", command], cwd=tmp_path, env=env).returncode
+
+    assert run(scanned) == 0
+    assert run("") != 0
+    win.write_bytes(b"changed")
+    assert run(scanned) != 0
+    (dist / package.archive_name(tag, "linux-x64")).unlink()
+    assert run(rm.sha256_of(win)) != 0

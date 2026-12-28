@@ -23,34 +23,27 @@ env:
   TAG: ${{ inputs.tag }}
 
 jobs:
-  # A release whose changelog entry is not complete (tools/check_changelog.py) stops here, before anything is built: the
-  # Summary line and the required sections, and against the history since the previous release tag, a `## Contributors`
-  # that names every pull request author and an `## Upgrading` that names every removed flag. The entry is read at the
-  # tag; the checker is the workflow's own, so rebuilding an older release (workflow_dispatch from main) checks it by
-  # today's rules, which exempt the entries written before the Summary line.
-  changelog:
+  validate:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          fetch-depth: 0   # every tag and the commits between them
+          fetch-depth: 0
           persist-credentials: false
-      - name: Changelog entry
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Require a release tag at the dispatched main commit
+        shell: bash
         run: |
-          mkdir "$RUNNER_TEMP/at-tag"
-          # the fork's public tree dropped upstream's docs/changelog archive: check the entry only when the tag carries one
-          if git ls-tree -d --name-only "$TAG" docs/changelog | grep -q .; then
-            git archive "$TAG" docs/changelog | tar -x -C "$RUNNER_TEMP/at-tag"
-            python3 tools/check_changelog.py --release "$TAG" --history --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/at-tag/docs/changelog"
-          else
-            echo "no docs/changelog in $TAG: changelog check skipped"
-          fi
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$TAG" =~ ^Basalt-RTX40-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]
+          [[ "$TAG" == "$(cat version-rtx40.txt)" ]]
+          commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          [[ "$commit" == "$GITHUB_SHA" ]]
+          python3 tools/check_changelog.py
 
   build:
-    needs: changelog
+    needs: validate
     strategy:
       fail-fast: false
       matrix:
@@ -73,14 +66,15 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: refs/tags/${{ env.TAG }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
-      # the same toolchain and cache keys as ci.yml, so a release build starts from main's compiler cache
+      # Release builds do not restore CI's toolkit or compiler caches.
       - uses: ./.github/actions/toolchain
         with:
           cuda-version: ${{ env.CUDA_VERSION }}
           cache-key: ${{ matrix.os }}
+          cache: 'false'
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
@@ -97,9 +91,6 @@ jobs:
           -DBASALT_PYTHON_ENV=OFF
           -DBASALT_CUDA_RUNPATH=OFF
           -DCMAKE_CUDA_ARCHITECTURES="${{ matrix.cuda_arch }}"
-          -DCMAKE_C_COMPILER_LAUNCHER=ccache
-          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-          -DCMAKE_CUDA_COMPILER_LAUNCHER=ccache
 
       - name: Check release registrations against the non-deprecated models
         run: |
@@ -142,8 +133,33 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  upload:
+  defender:
     needs: build
+    runs-on: windows-2022
+    timeout-minutes: 30
+    outputs:
+      digest: ${{ steps.scan.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: archive-windows-x64
+          path: dist
+      - name: Scan Windows ZIP and expanded contents
+        id: scan
+        shell: pwsh
+        run: |
+          $zip = @(Get-ChildItem -LiteralPath dist -File -Filter '*.zip')
+          if ($zip.Count -ne 1) { throw 'Expected one Windows ZIP' }
+          $hash = (Get-FileHash -LiteralPath $zip[0].FullName -Algorithm SHA256).Hash
+          ./tools/scan_release.ps1 -Archive $zip[0].FullName
+          "digest=$hash" >> $env:GITHUB_OUTPUT
+
+  upload:
+    needs: [build, defender]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -151,7 +167,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: refs/tags/${{ env.TAG }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -163,30 +179,39 @@ jobs:
           pattern: meta-*
           path: meta
           merge-multiple: true
-      # release.json lists the archives (name, size, SHA-256), the commit, the CUDA toolkit and the lowest driver; release.json.minisig
-      # is its minisign signature (docs/release-manifest.md). The signing key is the secret BASALT_SIGN_KEY, the contents of a
-      # minisign secret key file made without a password. Without it a v* tag fails here, so no release goes out unsigned; any other
-      # ref (a test run on a branch) skips the signature and publishes no manifest.
-      # TODO: add the secret BASALT_SIGN_KEY, and pin the matching public key in docs/release-manifest.md.
-      - name: Manifest
+      - name: Check release contents and scanned digest
+        env:
+          WINDOWS_SHA256: ${{ needs.defender.outputs.digest }}
+        run: |
+          set -euo pipefail
+          python3 tools/release_manifest.py --tag "$TAG" --commit "$GITHUB_SHA" --assets dist --meta meta --out release.json
+          jq -e '([.assets[].platform] | sort) == ["linux-arm64","linux-x64","windows-x64"] and
+            any(.assets[]; .platform == "windows-x64" and .sha256 == (env.WINDOWS_SHA256 | ascii_downcase))' release.json
+      - name: Install minisign
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y minisign
+      - name: Sign and verify the manifest
         env:
           SIGN_KEY: ${{ secrets.BASALT_SIGN_KEY }}
+          PUBLIC_KEY: ${{ vars.BASALT_SIGN_PUBLIC_KEY }}
         run: |
-          if [ -z "$SIGN_KEY" ]; then
-            if [[ "$TAG" == v* ]]; then echo "::error::the secret BASALT_SIGN_KEY is not set: release.json cannot be signed"; exit 1; fi
-            echo "BASALT_SIGN_KEY is not set; no manifest for $TAG"; exit 0
-          fi
-          commit=$(git rev-parse HEAD)
-          python tools/release_manifest.py --tag "$TAG" --commit "$commit" --assets dist --meta meta --out release.json
-          sudo apt-get install -y minisign
-          printf '%s\n' "$SIGN_KEY" > "$RUNNER_TEMP/sign.key"
-          minisign -S -s "$RUNNER_TEMP/sign.key" -m release.json -x release.json.minisig -t "basalt $TAG"
-          rm -f "$RUNNER_TEMP/sign.key"
-          cat release.json
-          echo "MANIFEST=1" >> "$GITHUB_ENV"
-      - name: Attach to the release
+          set -euo pipefail
+          : "${SIGN_KEY:?Missing BASALT_SIGN_KEY}" "${PUBLIC_KEY:?Missing BASALT_SIGN_PUBLIC_KEY}"
+          umask 077
+          key="$RUNNER_TEMP/sign.key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SIGN_KEY" > "$key"
+          unset SIGN_KEY
+          minisign -S -s "$key" -m release.json -x release.json.minisig -t "basalt $TAG"
+          minisign -Vm release.json -P "$PUBLIC_KEY"
+      - name: Attach verified assets to an empty draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ls -l dist
-          gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          set -euo pipefail
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets,tagName |
+            jq -e '.isDraft and .tagName == env.TAG and (.assets | length == 0)'
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha)
+          [[ "$current" == "$GITHUB_SHA" ]]
+          gh release upload "$TAG" dist/* release.json release.json.minisig --repo "$GITHUB_REPOSITORY"

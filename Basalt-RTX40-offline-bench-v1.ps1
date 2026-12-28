@@ -65,7 +65,7 @@
     Never prompt. Missing required choices fail with a message.
 
 .EXAMPLE
-    powershell -NoProfile -ExecutionPolicy Bypass -File .\Basalt-RTX40-offline-bench-v1.ps1
+    powershell -NoProfile -File .\Basalt-RTX40-offline-bench-v1.ps1
 
 .EXAMPLE
     .\Basalt-RTX40-offline-bench-v1.ps1 -ModelPath .\models\Qwen4-35B-A3B-NVFP4.basalt -Kv int8 -MaxContext 262144
