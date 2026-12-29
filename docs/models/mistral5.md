@@ -271,3 +271,7 @@ Prompt read, tok/s (the same tool and flags, `-p 16384` and `-p 65536`):
 
 The second card raises decode; the prompt read is the same within the run-to-run spread, and the drafted conversation rows move
 about 5% between two runs.
+
+### CPU MoE AVX2 sparse-down optimization
+
+On AVX2 hosts with experts spilled to RAM, `mxfp4_256_sparse_down_rows` uses a single-pass, branchless, register-tiled 128-row cache-line loop (bit-exact). Interleaved ABBA on an RTX 4070 SUPER 12 GB + i9-13900KF (`6ef6fb515` vs `d06a4c7b4`) raised CPU pool throughput by +10.4% (`111.85 -> 123.50 GB/s`) and decode throughput by +10.5% to +11.0% (`conv 110.5 -> 122.6`, `prose 115.2 -> 127.4`, matched `struct 395.7 -> 437.3` tok/s): [CPU MoE memory benchmark](../benchmarks/cpu-moe-memory/benchmark.md).

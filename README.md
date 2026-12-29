@@ -149,6 +149,13 @@ variation of a fixed 32-token cutoff, so this benchmark does not show an
 extra Qwen4 benefit from auto tuning. Prompt mix and expert-cache history
 affect the results. See the [benchmark data and method](docs/benchmarks/adaptive-short-read/benchmark.md).
 
+### Recent Fork Optimizations (RTX 4070 SUPER + i9-13900KF)
+
+All changes below are bit-exact against their reference kernels and verified with interleaved ABBA runs:
+
+- **CPU MoE memory handling, L3 warming, and AVX2 sparse down** (`6ef6fb515`): shared per-batch/per-expert MXFP8 activation prep with a 1 KB L1-hot stack tile, multi-expert `CpuWarm` (up to 4 experts / 16 MiB between doorbells), and branchless register-tiled AVX2 sparse `W_down`. Improved Mistral 5 Nano MXFP4 CPU pool bandwidth by +10.4% and decode throughput by +10.5% to +11.0% (`conv 110.5 -> 122.6`, `prose 115.2 -> 127.4`, matched `struct 395.7 -> 437.3` tok/s), and cut Qwen4-35B-A3B-MXFP8 CPU-late waits by 17–32% (+10.4% pool bandwidth). See the [CPU MoE memory benchmark](docs/benchmarks/cpu-moe-memory/benchmark.md).
+- **Qwen4-35B-A3B `sm_89` GPU decode compute path** (`f41047ca2`, [#1](https://github.com/marcellobarile/Basalt-RTX40/issues/1)): 16-byte `cp.async.cg.L2::cache_hint` (`evict_first`) 2-stage MXFP8 MoE tiles with 100 KB SMEM carveout opt-in (4–8 row tile microbench `186–190 -> 407–426 GB/s`), `mid_chain_ada` fixes + 2048-wide support with `skip_quant`, and `hc_fused_a3b` `LR=256` scale-copy bounds fix + `evict_first`. Improved `Qwen4-35B-A3B-MXFP8` `struct` decode from `289.0 -> 299.8 tok/s` (`-1.04 ms/window`, `-4.0%`), `conv` by `-0.56 ms/window`, and `prose` by `-0.34 ms/window`. See the [sm_89 decode benchmark](docs/benchmarks/qwen4-sm89-decode/benchmark.md).
+
 ## Supported GPUs
 
 Basalt-RTX40 targets NVIDIA Ada Lovelace (`sm_89`).
