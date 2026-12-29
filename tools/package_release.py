@@ -31,9 +31,16 @@ PLATFORMS = ("linux-x64", "linux-arm64", "windows-x64", "windows-arm64")
 TOOLS = ("tools/tokenizer.py", "tools/model_file.py", "tools/migrations/config_v1_to_v2.py",
          "tools/gguf_reader.py", "tools/gguf_writer.py", "tools/ggufq.py")   # the converter's own imports
 FILES = ("pyproject.toml", "uv.lock", "LICENSE", "THIRD_PARTY_LICENSES", "README.md", "data/flags.toml")
-# Windows archives carry the setup scripts and offline benchmark wrapper at the root; Linux archives carry install.sh.
-WINDOWS_FILES = ("Install-Basalt.bat", "install.ps1", "Run-Basalt-RTX40-Bench.bat", "Basalt-RTX40-offline-bench-v1.ps1")
-LINUX_FILES = ("install.sh",)
+# Windows archives carry the setup/uninstall scripts and offline benchmark wrapper at the root; Linux carries .sh scripts.
+WINDOWS_FILES = (
+    "Install-Basalt.bat",
+    "install.ps1",
+    "Uninstall-Basalt.bat",
+    "uninstall.ps1",
+    "Run-Basalt-RTX40-Bench.bat",
+    "Basalt-RTX40-offline-bench-v1.ps1",
+)
+LINUX_FILES = ("install.sh", "uninstall.sh")
 TREES = ("serve", "data/profiles", "data/draft-vocab", "data/bench", "docs", "tools/convert")
 SKIP_DIRS = {"__pycache__", "tests", "img", "community", "assets"}   # docs/img, docs/community, docs/assets are web-only
 SKIP_SUFFIXES = (".pyc", ".dll", ".lib", ".exp", ".pdb")           # build artifacts of the converter's optional DLL

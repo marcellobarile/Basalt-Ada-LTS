@@ -1,133 +1,209 @@
 # Basalt-RTX40
 
-### High-performance local AI inference for NVIDIA RTX 40-Series GPUs.
+**High-performance local LLM inference engine for NVIDIA Ada Lovelace (`sm_89`) GPUs.**
 
-**Basalt-RTX40** is an independent Ada Lovelace (`sm_89`) adaptation of
-[Basalt](https://github.com/jesdga95/basalt), bringing advanced local
-LLM inference to NVIDIA GeForce RTX 40-Series desktop and laptop GPUs.
+`Basalt-RTX40` ([marcellobarile/Basalt-RTX40](https://github.com/marcellobarile/Basalt-RTX40)) is a maintained Ada Lovelace (`sm_89`) fork of [FahadAlAlawi/Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40), independently adapted from [Basalt](https://github.com/jesdga95/basalt). It combines native C++/CUDA 13 inference kernels, multi-tier memory management, speculative decoding, and an OpenAI- and Anthropic-compatible serving stack for RTX 40-Series desktop, laptop, workstation, and data-center Ada GPUs.
 
-Run modern AI models on your own hardware with optimized CUDA execution,
-speculative decoding, multi-agent batching, flexible memory management,
-and OpenAI-compatible and Anthropic-compatible APIs.
+[Installation](#installation) | [Quick Start](#quick-start) | [Security & Verification](#security--supply-chain-verification) | [Performance](#performance) | [Supported Hardware & Models](#supported-hardware--models) | [Documentation](#documentation)
 
-This is [marcellobarile/Basalt-RTX40](https://github.com/marcellobarile/Basalt-RTX40),
-a fork of [FahadAlAlawi/Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40).
+---
 
-**Windows security notice.** [Upstream issue #118](https://github.com/FahadAlAlawi/Basalt-RTX40/issues/118)
-reports a Defender alert on the upstream v0.3.18 ZIP. The cause remains unresolved.
-Keep Defender enabled. Build from reviewed source until this fork has a
-[verifiable release](docs/release-manifest.md).
+## At a Glance
 
-[Build from source](docs/building.md) Â· [Getting started](docs/running.md) Â· [Models](docs/models/index.md) Â· [Configuration](docs/configuration/index.md)
+| Specification | Details |
+| :--- | :--- |
+| **Target Architecture** | NVIDIA Ada Lovelace (`sm_89` only) — GeForce RTX 40-Series, RTX 6000 Ada, L4, L40, L40S |
+| **Runtime & Platforms** | Windows 10/11 x64, Linux x64 (glibc 2.38+), Linux Arm64 (discrete Ada GPU), Docker (CUDA 13) |
+| **API Compatibility** | OpenAI (`/v1/chat/completions`, `/v1/completions`, `/v1/responses`), Anthropic (`/v1/messages`), OpenAPI 3.1 (`/openapi.json`, `/docs`) |
+| **Core Engine** | C++/CUDA 13.0+, AVX2 / AVX-512 / NEON CPU MoE pool, multi-GPU peer/split/tensor modes |
+| **Memory & KV Cache** | 3-tier placement (GPU VRAM, System RAM, NVMe SSD); 6 KV-cache formats (`fp16`, `int8`, `nvfp4`, `q4_0`, `k8v4`, `k8v5`) |
+| **Speculative Decoding** | DFlash 2, MTP, adaptive wide suffix/tree drafting, grammar-constrained verification |
+| **Release Assurance** | Automated Windows Defender scan (`tools/scan_release.ps1`) + Ed25519 `minisign` signed manifests |
+| **License** | MIT ([LICENSE](LICENSE)) |
 
-------------------------------------------------------------------------
+---
 
-## See Basalt-RTX40 in action
+## Key Capabilities
 
-<div align="center">
-  <img src="docs/img/EN_web.webp" alt="Basalt-RTX40" width="400" />
-  &nbsp;
-  <img src="docs/img/AR_web.webp" alt="Basalt web in Arabic" width="400" />
-  <br />
-  <img src="docs/img/Benchmark_EN.gif" alt="Benchmark in action" width="700" />
-  <br />
-  <img src="docs/img/basalt-qwen4-35b-a3b.webp" alt="Benchmark" width="400" />
-</div>
+| Capability | Description |
+| :--- | :--- |
+| **Ada-Tuned CUDA Kernels** | Dedicated `sm_89` compute paths including INT8 tensor-core MXFP8/MXFP4 prefill, 2-stage L2-hinted MXFP8 MoE decode tiles, Ada 2a STQ prompt GEMM, and fused GDN/attention kernels. |
+| **Bit-Exact CPU MoE Acceleration** | Shared per-batch/per-expert MXFP8 activation prep, next-layer L3 expert warming between layer doorbells, and register-tiled AVX2 sparse down projections for VRAM-spilled MoE models. |
+| **Multi-Tier Memory & Elastic KV** | Distributes model experts and KV cache across GPU VRAM, System RAM, and NVMe SSD with elastic KV pools, prompt checkpoints, and conversation caching. |
+| **Continuous Multi-Agent Batching** | Concurrent slot scheduling (`--max-running`), session affinity headers for agentic workflows, and background prompt reads alongside active decode slots. |
+| **Standards-Based Serving & Controls** | OpenAI, Anthropic, Responses, and llama.cpp/KoboldCpp routes; API-key authentication (`--api-key` / `--api-key-file`); operational endpoints (`/health`, `/metrics`, `/pause`, `/wake`, `/v1/load`, `/v1/unload`). |
+| **Multimodal & Tool Calling** | Native text, image, and optional FFmpeg-backed video input, structured JSON/GBNF grammar enforcement, reasoning/thinking controls, and a built-in multilingual web console (including RTL Arabic). |
 
-## Why Basalt-RTX40?
+---
 
-Basalt-RTX40 brings Basaltâ€™s inference capabilities to NVIDIA Ada
-Lovelace GPUs, with a focus on making powerful local models practical on
-RTX 40-Series hardware.
+## Installation
 
-| Capability                 | What it means                                                                                                       |
-|:---------------------------|:--------------------------------------------------------------------------------------------------------------------|
-| **RTX 40-Series support**  | Adapted for NVIDIA Ada Lovelace (`sm_89`) GPUs.                                                                     |
-| **Flexible KV cache**      | **6 cache formats** let you balance memory use, precision and performance on supported models.                      |
-| **Speculative decoding**   | Supports model-specific drafting paths, including DFlash 2, MTP and other supported drafters.                       |
-| **Modern model support**   | Supports Qwen, Gemma, DeepSeek, Mistral, Inkling, GLM, ERNIE, Muse Glimmer and other model families.                 |
-| **Complete serving stack** | OpenAI-compatible and Anthropic-compatible APIs, tool calling, thinking controls, vision and supported video input. |
-| **Arabic web console**     | Built-in Arabic interface with right-to-left layout, alongside English and other languages.                                             |
-| **Local inference**        | Run models on your own hardware rather than relying on a hosted inference service.                                  |
+Choose the deployment path that matches your environment. For complete step-by-step instructions, manual/air-gapped setup, and troubleshooting, see the [Installation Guide](docs/install.md).
+
+### Prerequisites
+
+| Requirement | Minimum |
+| :--- | :--- |
+| **GPU** | NVIDIA Ada Lovelace (`sm_89`) — see [Supported GPUs](#supported-gpus) |
+| **NVIDIA Driver** | R580+ (Linux: `580.95.05+`; on Linux 615-series, `615.71.09+` is required) |
+| **CUDA Runtime Libraries** | cuBLAS 13 (`cublas64_13.dll` + `cublasLt64_13.dll` on Windows; `libcublas.so.13` + `libcublasLt.so.13` on Linux) — installed automatically by the setup script |
+| **Operating System** | Windows 10 1903+ x64 (with [VC++ v14 Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)) or Linux x64/Arm64 with glibc 2.38+ / `GLIBCXX_3.4.32` (Ubuntu 24.04+) |
+| **Python Environment** | Python 3.12–3.14 managed via [uv](https://docs.astral.sh/uv/getting-started/installation/) (`uv sync --locked`) — installed automatically by the setup script |
+
+### Option 1: Prebuilt Release Archive (Recommended)
+
+Release archives do not bundle NVIDIA CUDA runtime libraries or a Python environment. Each archive includes an automated setup script that provisions cuBLAS 13, optional FFmpeg shared libraries (for video input), `uv`, and `.venv`, then runs `basalt doctor`.
+
+1. **Download and verify** the archive for your platform (`windows-x64`, `linux-x64`, or `linux-arm64`) along with `release.json` and `release.json.minisig` from [GitHub Releases](https://github.com/marcellobarile/Basalt-RTX40/releases). Verify the signature and SHA-256 hash before extraction ([Release Manifest Verification](docs/release-manifest.md)).
+2. **Extract the archive** and run the setup script from the extracted root directory:
+
+   **Windows (PowerShell):**
+   ```powershell
+   .\install.ps1
+   ```
+   *(Or double-click `Install-Basalt.bat` in File Explorer.)*
+
+   **Linux (x64 / Arm64, no `sudo` required):**
+   ```bash
+   ./install.sh
+   ```
+
+   Common installer options:
+   - Skip optional FFmpeg video libraries: `.\install.ps1 -SkipFfmpeg` / `./install.sh --skip-ffmpeg`
+   - Force re-install of cuBLAS/FFmpeg into `bin/`: `.\install.ps1 -Force` / `./install.sh --force`
+   - Skip `uv` or `basalt doctor`: `-SkipUv` / `--skip-uv`, `-SkipDoctor` / `--skip-doctor`
+   - Uninstall runtime artifacts (preserving `models/` and `basalt_config.json`): `.\uninstall.ps1` (or `Uninstall-Basalt.bat`) / `./uninstall.sh` (supports `-DryRun`/`--dry-run`, `-Yes`/`--yes`, `-RemoveUv`/`--remove-uv`; see [Uninstalling](docs/install.md#7-uninstalling))
+
+### Option 2: Docker (Hardened Container)
+
+Build a self-contained CUDA 13 image with the compiled engine, server, `.venv`, and FFmpeg libraries (no GPU required at build time):
+
+```bash
+docker build -t basalt .
+docker run -d --name basalt --runtime=nvidia -e NVIDIA_VISIBLE_DEVICES=0 \
+  --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 2048 \
+  -v "$PWD/appdata/basalt:/data" -v "$PWD/models:/models:ro" -v "$PWD/secrets:/run/secrets:ro" \
+  -p 127.0.0.1:8080:8080 basalt --api-key-file /run/secrets/api_key
+```
+
+Ensure `appdata/basalt` is writable by uid/gid `1000` (`sudo chown -R 1000:1000 appdata/basalt`). See [Container Image](docs/platforms.md#container-image) for rootless Docker, Podman, and multi-GPU details.
+
+### Option 3: Build from Source
+
+Recommended for Ubuntu 22.04 (glibc 2.35), custom toolchains, or environments requiring full build provenance from reviewed source. See [Building from Source](docs/building.md) (requires CMake 3.30+ for presets or 3.24+ manual, CUDA Toolkit 13.0+, Ninja, and GCC 13+ on Linux or Visual Studio 2022 / MSVC 19.44+ on Windows).
+
+---
+
+## Quick Start
+
+From your extracted release (or built repository) directory:
+
+### 1. Verify the Runtime Environment
+
+```powershell
+# Windows
+.\bin\basalt.exe doctor
+```
+```bash
+# Linux
+./bin/basalt doctor
+```
+
+Resolve any reported driver, cuBLAS, or Python dependency issues before loading a model.
+
+### 2. Download a Model Pack
+
+Download a `.basalt` pack into `models/` (check available packs and disk requirements in [Supported Models](#supported-models)):
+
+```bash
+uv tool run --from huggingface-hub hf download \
+  jesdga/Qwen4-35B-A3B-Basalt Qwen4-35B-A3B-NVFP4.basalt --local-dir models
+```
+
+Community GSQ-RCO GGUFs can also be converted locally with `tools/convert/convert.py` ([Model Files](docs/model-file.md)).
+
+### 3. Create `basalt_config.json`
+
+Create `basalt_config.json` alongside `pyproject.toml`:
+
+```json
+{
+  "version": 2,
+  "models": [
+    {
+      "model": "models/Qwen4-35B-A3B-NVFP4.basalt",
+      "alias": "qwen4",
+      "gpu": 0,
+      "kv": "int8",
+      "max-context": 8192
+    }
+  ],
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8080
+  }
+}
+```
+
+### 4. Start the Server
+
+```powershell
+# Windows
+.\bin\basalt.exe serve --config basalt_config.json
+```
+```bash
+# Linux
+./bin/basalt serve --config basalt_config.json
+```
+
+For production or networked deployments, pass `--api-key-file /path/to/key` (or `--api-key`) and `--health-loading 503` for readiness probes. See [Configuration](docs/configuration/index.md) and [Running Basalt](docs/running.md).
+
+### 5. Verify Health and Send a Request
+
+Poll `/health` until `"loaded": true`, then query the OpenAI-compatible API:
+
+```bash
+curl -s http://127.0.0.1:8080/health
+
+curl -s http://127.0.0.1:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "qwen4",
+    "messages": [{"role": "user", "content": "Summarize NVIDIA Ada Lovelace in two sentences."}],
+    "max_tokens": 128
+  }'
+```
+
+Open `http://127.0.0.1:8080` for the web console, or `http://127.0.0.1:8080/docs` for the interactive OpenAPI 3.1 reference.
+
+---
+
+## Security & Supply-Chain Verification
+
+- **Signed Release Manifests:** Every release produced by [.github/workflows/release.yml](.github/workflows/release.yml) generates `release.json` (schema 1, tag, commit SHA, minimum driver, exact byte sizes, and SHA-256 digests) and signs it with an Ed25519 `minisign` key (`release.json.minisig`). Always verify the signature against the maintainer's independently obtained public key and validate archive hashes before extraction ([Release Manifest Guide](docs/release-manifest.md)).
+- **Automated Windows Defender Scanning:** Before any draft assets are uploaded, a dedicated Windows CI job updates Defender intelligence and runs custom `DisableRemediation` scans on both the Windows ZIP archive and its extracted contents ([tools/scan_release.ps1](tools/scan_release.ps1)), cross-checking the scanned SHA-256 digest during upload.
+- **Upstream Issue #118 Transparency:** [Upstream issue #118](https://github.com/FahadAlAlawi/Basalt-RTX40/issues/118) reported a Windows Defender alert on upstream `v0.3.18` whose root cause remained unresolved upstream. Keep Windows Defender enabled at all times, verify signed release manifests before running prebuilt binaries, or [build from reviewed source](docs/building.md) if your security policy requires local compilation.
+- **Runtime Hardening:** Use `--api-key-file` for authentication, bind to `127.0.0.1` behind a TLS reverse proxy, and use `POST /pause` (`{"unload": true}`) / `POST /wake` when coordinating exclusive GPU ownership with other workloads.
+
+---
 
 ## Performance
 
-The following results come from the [upstream v0.3.19 benchmark update](https://github.com/FahadAlAlawi/Basalt-RTX40/commit/0788289a0),
-measured on an NVIDIA GeForce RTX 4080 16 GB.
+> **Note:** Benchmark figures are reproducible measurements on specific hardware configurations and depend on model pack, quantization, KV format, context length, power limit, and expert placement.
 
-### Upstream benchmark
+### Fork Optimizations (RTX 4070 SUPER + i9-13900KF)
 
-| Model / Pack | Prefill 32K (tok/s) | Decode: Conversation (tok/s) |
-|:-------------|--------------------:|-----------------------------:|
-| Swift-Qwen4-35B-A3B NVFP4 (int8 KV) | 15,373.9 | 273.5 |
-| [Qwen4-35B-A3B NVFP4](https://huggingface.co/FahadAlAlawi/Qwen4-35B-A3B-Basalt-RTX40/blob/main/Qwen4-35B-A3B-NVFP4.basalt) (int8 KV) | 15,328.0 | 268.7 |
-| Qwen4-35B-A3B GSQ-RCO-IQ3_S (int8 KV, MTP) | 11,107.7 | 272.0 |
-| [Qwen4-35B-A3B MXFP8](https://huggingface.co/FahadAlAlawi/Qwen4-35B-A3B-Basalt-RTX40/blob/main/Qwen4-35B-A3B-MXFP8.basalt) (int8 KV) | 12,069.4 | 197.6 |
-| [Inkling 2 Mini](https://huggingface.co/FahadAlAlawi/Inkling-2-Mini-Basalt-RTX40/blob/main/Inkling-2-Mini-NVFP4-MX8.basalt) (fp8 KV) | 6,274.5 | 152.4 |
-| [Qwen3.8-Flash-Next UD IQ3_XXS](https://huggingface.co/FahadAlAlawi/Qwen3.8-Flash-Next-Basalt-RTX40/blob/main/Qwen3.8-FN-UD-IQ3_XXS.basalt) (int8 KV) | 3,959.0 | 93.8 |
-| Swift Qwen3.8-Flash-Next IQ3_S (int8 KV) | 4,370.3 | 96.0 |
-| [Mistral 5 Nano Preview MXFP4](https://huggingface.co/FahadAlAlawi/Mistral-5-Nano-Basalt-RTX40) (fp8 KV) | 6,393.3 | 86.7 |
-| [Muse Glimmer 1.5 30B IQ3_S](https://huggingface.co/FahadAlAlawi/Muse-Glimmer-1.5-30B-IQ3_S-Basalt-RTX40) (nvfp4 KV, spec 8) | 1,820.2 | 60.3 |
-| [Gemma 4 26B A4B](https://huggingface.co/FahadAlAlawi/Gemma-4-Basalt-RTX40/blob/main/Gemma-4-26B-A4B-it-NVFP4-F8.basalt) (fp8 KV) | 7,967.6 | 210.4 |
+All fork optimizations below are bit-exact against reference kernels and validated with interleaved ABBA benchmarks:
 
-<sub>Warm/steady-state top speeds using upstream binaries on an RTX
-4080 16 GB; the cold startup pass is excluded. Results depend on the
-model pack, quantization, KV format, context length and hardware
-configuration. See the
-<a href="https://github.com/FahadAlAlawi/Basalt-RTX40/releases/tag/Basalt-RTX40-v0.3.19">upstream v0.3.19
-release notes</a> for the full benchmark methodology and results.</sub>
+| Optimization | Scope | Measured Impact | Report |
+| :--- | :--- | :--- | :--- |
+| **Qwen4-35B-A3B `sm_89` GPU Decode Path** (`f41047ca2`, [#1](https://github.com/marcellobarile/Basalt-RTX40/issues/1)) | 16B `cp.async.cg.L2::cache_hint` (`evict_first`) 2-stage MXFP8 MoE tiles + 100 KB SMEM carveout, `mid_chain_ada` 2048 + `skip_quant`, `hc_fused_a3b` fixes | MXFP8 4–8 row tile microbench `186–190 -> 407–426 GB/s`; `Qwen4-35B-A3B-MXFP8` `struct` `289.0 -> 299.8 tok/s` (`-1.04 ms/window`, `-4.0%`), `conv` `-0.56 ms/window`, `prose` `-0.34 ms/window` | [Benchmark](docs/benchmarks/qwen4-sm89-decode/benchmark.md) |
+| **CPU MoE Memory, L3 Warming & AVX2 Sparse Down** (`6ef6fb515`) | Shared MXFP8 activation prep with 1 KB L1 tile, multi-expert `CpuWarm` (up to 4 experts / 16 MiB), branchless register-tiled AVX2 sparse `W_down` | Mistral 5 Nano MXFP4 `+10.4%` CPU pool BW / `+10.5% to +11.0%` decode tok/s (`conv 110.5 -> 122.6`, `prose 115.2 -> 127.4`, matched `struct 395.7 -> 437.3`); Qwen4-35B-A3B-MXFP8 `+10.4%` pool BW (`-17% to -32%` CPU-late waits) | [Benchmark](docs/benchmarks/cpu-moe-memory/benchmark.md) |
+| **Adaptive Prompt Routing (`--short-read auto`)** (`2374a9e38`) | Dynamically routes short vs. long fresh prompt segments between decode windows and batched prefill from live timings | Mistral 5 Nano warm TTFT `-9.9%` across 6 prompt sizes (`-24.7%` on medium sizes; `6–14%` regression on two longer sizes); Qwen4 stays at 32 tokens within run variation | [Benchmark](docs/benchmarks/adaptive-short-read/benchmark.md) |
 
-### Qwen4-35B-A3B KV cache benchmark (upstream v0.3.19)
+#### Configuring Adaptive Prompt Routing
 
-Measured on the same RTX 4080 16 GB with the Qwen4-35B-A3B NVFP4 pack,
-262,144 context. Rows are sorted by KV cache VRAM at 256K, highest to
-lowest.
-
-| KV format | KV cache VRAM at 256K | Prefill 8K / 16K / 32K tok/s | Decode conv / struct / prose tok/s |
-|:----------|----------------------:|-----------------------------:|-----------------------------------:|
-| `fp16` | 5.29 GiB | 11,375 / 14,438 / 14,814 | 263.6 / 563.6 / 210.1 |
-| `int8` | 2.90 GiB | 11,461 / 14,936 / 15,328 | 280.7 / 589.3 / 217.1 |
-| `k8v5` | 2.60 GiB | 10,863 / 14,253 / 14,787 | 260.8 / 564.4 / 211.6 |
-| `k8v4` | 2.33 GiB | 11,136 / 14,520 / 15,434 | 247.7 / 567.5 / 221.2 |
-| `nvfp4` | 1.75 GiB | 11,364 / 14,660 / 15,528 | 274.1 / 587.3 / 219.6 |
-| `q4_0` | 1.75 GiB | 11,239 / 14,590 / 15,353 | 280.5 / 584.8 / 214.6 |
-
-### Benchmark hardware
-
-- **GPU:** NVIDIA GeForce RTX 4080, 16 GB
-- **CPU:** Intel Core i9-14900K
-- **RAM:** 64 GB DDR5
-- **OS:** Windows 11
-- **Build:** upstream Basalt-RTX40 v0.3.19
-
-> Benchmark results are measurements from one hardware configuration.
-> They are not guaranteed performance figures for every RTX 40-Series
-> GPU.
-
-### Adaptive prompt routing
-
-The prompt reader automatically routes each segment by the number of fresh
-tokens. Short segments use decode windows. Longer segments use batched
-prefill. Leave `short-read` out of a model's JSON entry for automatic
-routing, or set `"short-read": "auto"` to override a value inherited from
-`engine`. In practice, this tells that model to start with its usual cutoff,
-time real prompt segments, then raise or lower the cutoff when decode windows
-or batched prefill have been faster. Advanced users can pin a token limit, for example
-`"short-read": 320`. Use `0` to prefer batched prefill. Reused prompt
-tokens do not count toward the segment length.
-
-On supported Mistral 5 and Qwen4 setups, the engine can adjust its starting
-cutoff using timings from normal prompts. It needs at least two samples from
-each path and ignores changes smaller than two decode windows. It starts
-fresh after a restart. Reproducible mode keeps the starting cutoff.
-See the [Mistral 5](docs/models/mistral5.md#prompt-and-decode) and
-[Qwen4-35B-A3B](docs/models/qwen4-35b-a3b.md#settings) guides for model
-details.
-
-**Recommended config:** omit `short-read` for automatic tuning. For Mistral 5,
-this is the setting that produced the measured benefit. If you already set a
-numeric value under `engine`, use `"short-read": "auto"` in the Mistral model
-entry to enable tuning for that model.
+Omit `short-read` (or set `"short-read": "auto"` to override a numeric `engine` default) to let supported Mistral 5 and Qwen4 setups tune their prompt-segment cutoff from live timings (disabled under `--reproducible`; set `"short-read": 0` to always prefer batched prefill, or pin a token count such as `320`):
 
 ```json
 {
@@ -140,207 +216,88 @@ entry to enable tuning for that model.
 }
 ```
 
-On a GeForce RTX 4070 SUPER, this automatic setting reduced Mistral 5 warm
-first-token time by 9.9% across six prompt sizes. The three medium sizes
-improved 24.7%; two longer sizes regressed 6 to 14%. Setting a fixed
-`"short-read": 512` improved those medium prompts too, though the longer
-prompts regressed. Qwen4's auto setting stayed at 32 and measured within run
-variation of a fixed 32-token cutoff, so this benchmark does not show an
-extra Qwen4 benefit from auto tuning. Prompt mix and expert-cache history
-affect the results. See the [benchmark data and method](docs/benchmarks/adaptive-short-read/benchmark.md).
+### Upstream Reference Benchmarks (RTX 4080 16 GB, v0.3.19)
 
-### Recent Fork Optimizations (RTX 4070 SUPER + i9-13900KF)
+Warm/steady-state results from the [upstream v0.3.19 benchmark update](https://github.com/FahadAlAlawi/Basalt-RTX40/commit/0788289a0) measured on an NVIDIA GeForce RTX 4080 16 GB, Intel Core i9-14900K, 64 GB DDR5, Windows 11 (cold startup pass excluded; see [upstream v0.3.19 release notes](https://github.com/FahadAlAlawi/Basalt-RTX40/releases/tag/Basalt-RTX40-v0.3.19) for full methodology):
 
-All changes below are bit-exact against their reference kernels and verified with interleaved ABBA runs:
+| Model / Pack | Prefill 32K (tok/s) | Decode: Conversation (tok/s) |
+| :--- | ---: | ---: |
+| Swift-Qwen4-35B-A3B NVFP4 (int8 KV) | 15,373.9 | 273.5 |
+| [Qwen4-35B-A3B NVFP4](https://huggingface.co/FahadAlAlawi/Qwen4-35B-A3B-Basalt-RTX40/blob/main/Qwen4-35B-A3B-NVFP4.basalt) (int8 KV) | 15,328.0 | 268.7 |
+| Qwen4-35B-A3B GSQ-RCO-IQ3_S (int8 KV, MTP) | 11,107.7 | 272.0 |
+| [Qwen4-35B-A3B MXFP8](https://huggingface.co/FahadAlAlawi/Qwen4-35B-A3B-Basalt-RTX40/blob/main/Qwen4-35B-A3B-MXFP8.basalt) (int8 KV) | 12,069.4 | 197.6 |
+| [Inkling 2 Mini](https://huggingface.co/FahadAlAlawi/Inkling-2-Mini-Basalt-RTX40/blob/main/Inkling-2-Mini-NVFP4-MX8.basalt) (fp8 KV) | 6,274.5 | 152.4 |
+| [Qwen3.8-Flash-Next UD IQ3_XXS](https://huggingface.co/FahadAlAlawi/Qwen3.8-Flash-Next-Basalt-RTX40/blob/main/Qwen3.8-FN-UD-IQ3_XXS.basalt) (int8 KV) | 3,959.0 | 93.8 |
+| Swift Qwen3.8-Flash-Next IQ3_S (int8 KV) | 4,370.3 | 96.0 |
+| [Mistral 5 Nano Preview MXFP4](https://huggingface.co/FahadAlAlawi/Mistral-5-Nano-Basalt-RTX40) (fp8 KV) | 6,393.3 | 86.7 |
+| [Muse Glimmer 1.5 30B IQ3_S](https://huggingface.co/FahadAlAlawi/Muse-Glimmer-1.5-30B-IQ3_S-Basalt-RTX40) (nvfp4 KV, spec 8) | 1,820.2 | 60.3 |
+| [Gemma 4 26B A4B](https://huggingface.co/FahadAlAlawi/Gemma-4-Basalt-RTX40/blob/main/Gemma-4-26B-A4B-it-NVFP4-F8.basalt) (fp8 KV) | 7,967.6 | 210.4 |
 
-- **CPU MoE memory handling, L3 warming, and AVX2 sparse down** (`6ef6fb515`): shared per-batch/per-expert MXFP8 activation prep with a 1 KB L1-hot stack tile, multi-expert `CpuWarm` (up to 4 experts / 16 MiB between doorbells), and branchless register-tiled AVX2 sparse `W_down`. Improved Mistral 5 Nano MXFP4 CPU pool bandwidth by +10.4% and decode throughput by +10.5% to +11.0% (`conv 110.5 -> 122.6`, `prose 115.2 -> 127.4`, matched `struct 395.7 -> 437.3` tok/s), and cut Qwen4-35B-A3B-MXFP8 CPU-late waits by 17–32% (+10.4% pool bandwidth). See the [CPU MoE memory benchmark](docs/benchmarks/cpu-moe-memory/benchmark.md).
-- **Qwen4-35B-A3B `sm_89` GPU decode compute path** (`f41047ca2`, [#1](https://github.com/marcellobarile/Basalt-RTX40/issues/1)): 16-byte `cp.async.cg.L2::cache_hint` (`evict_first`) 2-stage MXFP8 MoE tiles with 100 KB SMEM carveout opt-in (4–8 row tile microbench `186–190 -> 407–426 GB/s`), `mid_chain_ada` fixes + 2048-wide support with `skip_quant`, and `hc_fused_a3b` `LR=256` scale-copy bounds fix + `evict_first`. Improved `Qwen4-35B-A3B-MXFP8` `struct` decode from `289.0 -> 299.8 tok/s` (`-1.04 ms/window`, `-4.0%`), `conv` by `-0.56 ms/window`, and `prose` by `-0.34 ms/window`. See the [sm_89 decode benchmark](docs/benchmarks/qwen4-sm89-decode/benchmark.md).
+<details>
+<summary><strong>Qwen4-35B-A3B KV-Cache Format Benchmark at 256K Context (RTX 4080 16 GB, upstream v0.3.19)</strong></summary>
 
-## Supported GPUs
+Measured on the RTX 4080 16 GB with `Qwen4-35B-A3B-NVFP4`, 262,144 context (sorted by KV cache VRAM at 256K):
 
-Basalt-RTX40 targets NVIDIA Ada Lovelace (`sm_89`).
+| KV format | KV cache VRAM at 256K | Prefill 8K / 16K / 32K tok/s | Decode conv / struct / prose tok/s |
+| :--- | ---: | ---: | ---: |
+| `fp16` | 5.29 GiB | 11,375 / 14,438 / 14,814 | 263.6 / 563.6 / 210.1 |
+| `int8` | 2.90 GiB | 11,461 / 14,936 / 15,328 | 280.7 / 589.3 / 217.1 |
+| `k8v5` | 2.60 GiB | 10,863 / 14,253 / 14,787 | 260.8 / 564.4 / 211.6 |
+| `k8v4` | 2.33 GiB | 11,136 / 14,520 / 15,434 | 247.7 / 567.5 / 221.2 |
+| `nvfp4` | 1.75 GiB | 11,364 / 14,660 / 15,528 | 274.1 / 587.3 / 219.6 |
+| `q4_0` | 1.75 GiB | 11,239 / 14,590 / 15,353 | 280.5 / 584.8 / 214.6 |
 
-### Desktop
+</details>
 
-- GeForce RTX 4090
-- GeForce RTX 4080 SUPER
-- GeForce RTX 4080
-- GeForce RTX 4070 Ti SUPER
-- GeForce RTX 4070 Ti
-- GeForce RTX 4070 SUPER
-- GeForce RTX 4070
-- GeForce RTX 4060 Ti
-- GeForce RTX 4060
+### Offline Benchmark Runner (Windows)
 
-### Laptop
+Windows release archives bundle `Run-Basalt-RTX40-Bench.bat` and `Basalt-RTX40-offline-bench-v1.ps1` at the archive root. Run it to benchmark any pack in `models\` across 8K/16K/32K prefill and `conv`/`struct`/`prose` decode (3 passes, seed 1) and export JSON and Markdown reports into `benchmarks\`. See [Offline Benchmark](docs/offline-benchmark.md).
 
-- GeForce RTX 4090 Laptop GPU
-- GeForce RTX 4080 Laptop GPU
-- GeForce RTX 4070 Laptop GPU
-- GeForce RTX 4060 Laptop GPU
-- GeForce RTX 4050 Laptop GPU
+---
 
-### Workstation and data-center Ada GPUs
+## Memory Architecture & KV Cache
 
-- NVIDIA L4
-- NVIDIA L40
-- NVIDIA L40S
-- NVIDIA RTX 6000 Ada Generation
+### Memory Tiers
 
-## Supported models
+| Tier | Role |
+| :--- | :--- |
+| **GPU VRAM** | Primary residence for dense weights, hot MoE experts, active KV cache, and scratch buffers. |
+| **System RAM** | Hosts overflow MoE experts (computed via AVX2/AVX-512/NEON CPU pool or streamed over PCIe), prompt checkpoints, and parked conversations. |
+| **NVMe SSD** | Storage-backed tier for supported conversation caches and disk-streamed KV workloads (`--kv-disk`). |
 
-Basalt-RTX40 supports the following model families and packs.
-Availability of specific features, quantization and context sizes
-varies by model.
+### KV-Cache Formats
 
-- [Qwen4-35B-A3B](https://huggingface.co/FahadAlAlawi/Qwen4-35B-A3B-Basalt-RTX40)
-- [Qwen3.8-Flash-Next](https://huggingface.co/FahadAlAlawi/Qwen3.8-Flash-Next-Basalt-RTX40)
-- Qwen3.8-27B
-- Qwen3.6-35B-A3B
-- [DeepSeek-V4.1-Flash](https://huggingface.co/FahadAlAlawi/DeepSeek-V4.1-Flash-1214-Basalt-RTX40)
-- Hy4-flash
-- [Inkling 2 Mini](https://huggingface.co/FahadAlAlawi/Inkling-2-Mini-Basalt-RTX40)
-- [Gemma 4](https://huggingface.co/FahadAlAlawi/Gemma-4-Basalt-RTX40)
-- ERNIE-5.5-Flash
-- GLM-5.3-Flash
-- [Mistral 5 Nano](https://huggingface.co/FahadAlAlawi/Mistral-5-Nano-Basalt-RTX40)
-- [Muse Glimmer 1.5 30B](docs/models/museglimmer.md)
+| Format | Bytes / Cell / Layer | KV at 256K (Qwen4-35B-A3B) | Operational Profile |
+| :--- | ---: | ---: | :--- |
+| `fp16` | 2,048 | 5.44 GiB | Maximum fidelity; default |
+| `int8` | 1,056 | 3.01 GiB | Recommended balance of VRAM, speed, and quality |
+| `nvfp4` | 576 | 1.85 GiB | Compact 4-bit cache |
+| `q4_0` | 576 | 1.85 GiB | Rotated 4-bit cache |
+| `k8v4` | 816 | 2.44 GiB | Compact cache with distinct resident and streamed modes |
+| `k8v5` | 928 | 2.71 GiB | Compressed on-card cache (does not support `--kv-resident`) |
 
-Mistral 5 Nano Preview is available as a 55.15 GiB MXFP4 pack from [FahadAlAlawi/Mistral-5-Nano-Basalt-RTX40](https://huggingface.co/FahadAlAlawi/Mistral-5-Nano-Basalt-RTX40). It runs on 16 GB RTX 40-Series cards with expert homes in system RAM, and supports text, images (`--vision dynamic`), tool calling, MTP drafting and context up to 1,048,576 tokens; see the [Mistral 5 Nano guide](docs/models/mistral5.md).
+See [Qwen4-35B-A3B Guide](docs/models/qwen4-35b-a3b.md) and [Placement & Memory](docs/configuration/placement.md) for model-specific format compatibility.
 
-Muse Glimmer 1.5 30B supports text, images and video with DFlash 2 drafting. NVFP4 and dense STQ (`PAIR1`) packs are available, and ready-made 16 GB IQ3_S packs are published as [normal](https://huggingface.co/FahadAlAlawi/Muse-Glimmer-1.5-30B-IQ3_S-Basalt-RTX40) and [uncensored](https://huggingface.co/FahadAlAlawi/Muse-Glimmer-1.5-30B-Uncensored-IQ3_S-Basalt-RTX40), each with text-only and text + vision files; see the [Muse Glimmer guide](docs/models/museglimmer.md).
+---
 
-DeepSeek-V4.1-Flash packs are available from [FahadAlAlawi/DeepSeek-V4.1-Flash-1214-Basalt-RTX40](https://huggingface.co/FahadAlAlawi/DeepSeek-V4.1-Flash-1214-Basalt-RTX40): `DeepSeek-V4.1-Flash-1214-UD-IQ1_M` (about 260 GB) and the two-part native MXFP4 pack `DeepSeek-V4.1-Flash-1214-01` + `-02` (about 511 GB), each with the tokenizer, Engram table, DSpark drafter and vision projector.
+## Supported Hardware & Models
 
-See the [Models documentation](docs/models/index.md) for supported
-packs, architecture details, context limits, drafting, vision and
-KV-cache support.
+### Supported GPUs
 
-## Quick start
+Basalt-RTX40 targets NVIDIA Ada Lovelace (`sm_89`) exclusively:
 
-The following is the high-level setup path. For platform-specific
-commands and complete instructions, follow the [Running Basalt
-guide](docs/running.md).
+| Segment | Supported GPUs |
+| :--- | :--- |
+| **Desktop** | GeForce RTX 4090, 4080 SUPER, 4080, 4070 Ti SUPER, 4070 Ti, 4070 SUPER, 4070, 4060 Ti, 4060 |
+| **Laptop** | GeForce RTX 4090, 4080, 4070, 4060, 4050 Laptop GPUs |
+| **Workstation & Data Center** | NVIDIA RTX 6000 Ada Generation, L40S, L40, L4 |
 
-### 1. Get Basalt-RTX40
+### Supported Models
 
-Follow the [build instructions](docs/building.md) after installing the requirements below.
-If you use a binary from [this fork's releases](https://github.com/marcellobarile/Basalt-RTX40/releases),
-[verify its signature and hash](docs/release-manifest.md) before extraction.
-
-### 2. Install the requirements
-
-Make sure you have:
-
-- An NVIDIA RTX 40-Series GPU or another supported Ada GPU.
-- A compatible NVIDIA graphics driver.
-- CUDA Toolkit 13, including the CUDA libraries required by the release
-  (`cublas64_13.dll` and `cublasLt64_13.dll` on Windows).
-- Windows x64 or a supported Linux environment.
-- Python 3.12 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/) for the local server (run `uv sync --locked` in the archive to make its `.venv`).
-- Enough system RAM and storage for your selected model.
-
-**Important:** The release archive does not bundle the NVIDIA CUDA
-libraries or Python environment. After extracting a release archive,
-run the included setup script to install cuBLAS 13 into `bin/`,
-optional FFmpeg runtime libraries for video input, `uv`, and `.venv`
-(`uv sync --locked`), then verify with `basalt doctor`:
-
-- **Windows:** `.\install.ps1` (or double-click `Install-Basalt.bat`)
-- **Linux (x64 / arm64):** `./install.sh`
-
-See [Install from a release](docs/install.md) for manual steps and
-options (`-SkipFfmpeg` / `--skip-ffmpeg`, `-Force` / `--force`).
-
-### 3. Download a model
-
-Choose a compatible `.basalt` model pack. Check its quantization and
-memory requirements against your GPU, system RAM and storage.
-
-For available packs and sources, see the [Models
-documentation](docs/models/index.md).
-
-Community GSQ-RCO GGUFs can be converted using the bundled
-`tools/convert/convert.py`. See [Model Files](docs/model-file.md) for
-requirements and instructions.
-
-### 4. Configure and launch
-
-Set the model path and inference options in your configuration, then
-start the server using the included startup script or the command for
-your platform.
-
-- [Configuration guide](docs/configuration/index.md)
-- [Example configurations](docs/configuration/examples.md)
-- [Running Basalt](docs/running.md)
-
-### 5. Connect and start chatting
-
-Open the local web console in your browser, or connect your preferred
-application through the OpenAI-compatible or Anthropic-compatible API.
-
-------------------------------------------------------------------------
-
-## Memory management
-
-Basalt uses multiple memory tiers to make larger models practical when
-their data cannot all fit in GPU VRAM.
-
-| Memory tier    | Role                                                                       |
-|:---------------|:---------------------------------------------------------------------------|
-| **GPU VRAM**   | Holds GPU-resident model data and inference resources for fast access.     |
-| **System RAM** | Accommodates additional model data beyond available VRAM.                  |
-| **NVMe SSD**   | Provides an additional storage-backed tier for supported memory workloads. |
-
-This allows model data to be distributed across available hardware
-resources. Actual performance depends on memory bandwidth, PCIe transfer
-speeds, storage performance, model architecture, quantization and
-context length.
-
-## KV cache formats
-
-Six KV-cache formats are available across supported models. The
-available formats and behavior depend on the model architecture.
-
-| Format   | Bytes per cell per layer | KV at 256K (Qwen4-35B-A3B) | General use                                     |
-|:---------|-------------------------:|---------------------------:|:------------------------------------------------|
-| `fp16`   |                    2,048 |                   5.44 GiB | Maximum fidelity; default                       |
-| `int8`   |                    1,056 |                   3.01 GiB | Recommended balance                             |
-| `nvfp4`  |                      576 |                   1.85 GiB | Compact cache                                   |
-| `q4_0`   |                      576 |                   1.85 GiB | Rotated 4-bit cache                             |
-| `k8v4`   |                      816 |                   2.44 GiB | Compact cache with supported resident streaming |
-| `k8v5`   |                      928 |                   2.71 GiB | Compressed on-card cache                        |
-
-`--kv-resident` behavior and supported batch modes differ by format. In
-particular, `k8v5` does not support `--kv-resident`; `k8v4` has separate
-resident and streamed behavior.
-
-For KV format compatibility details, see the [Qwen4-35B-A3B
-guide](docs/models/qwen4-35b-a3b.md). For speed, memory use and
-quality, see the [upstream v0.3.19 release
-notes](https://github.com/FahadAlAlawi/Basalt-RTX40/releases/tag/Basalt-RTX40-v0.3.19).
-
-------------------------------------------------------------------------
-
-## Offline benchmark (Windows)
-
-The Windows release archive includes `Run-Basalt-RTX40-Bench.bat` and
-`Basalt-RTX40-offline-bench-v1.ps1` at its root. Double-click the
-batch file to pick a model from `models\` and a KV format detected from
-the engine itself. It runs the fixed 8K/16K/32K prefill and
-`conv`/`struct`/`prose` decode workload for 3 passes, seed 1, and writes
-raw JSON, a GitHub Markdown table and an X post draft into `benchmarks\`.
-
-See [Offline benchmark](docs/offline-benchmark.md) for parameters,
-non-interactive use and output details.
-
-## Model packs and sources
-
-Model packs are maintained by their respective authors and communities.
-Refer to each source for pack availability and licensing.
+Model packs are maintained by their respective authors and communities. Verify pack availability, hardware sizing, and licensing at each source.
 
 | Model | Context | Input | Available pack(s) | Source |
-|:------|:--------|:------|:------------------|:-------|
+| :--- | :--- | :--- | :--- | :--- |
 | [Qwen3.8-Flash-Next](docs/models/qwen38-flash-next.md) | 262K | text, image, video | `Qwen3.8-FN-NVFP4-DQ6_K`, `Qwen3.8-FN-UD-IQ3_XXS` | [Hugging Face](https://huggingface.co/jesdga/Qwen3.8-Flash-Next-Basalt), [RTX40 build](https://huggingface.co/FahadAlAlawi/Qwen3.8-Flash-Next-Basalt-RTX40) |
 | [DeepSeek-V4.1-Flash](docs/models/deepseek41.md) | 1M | text, image | `DeepSeek-V4.1-Flash-1214-UD-IQ1_M`, `DeepSeek-V4.1-Flash-1214-01` + `-02` | [Hugging Face](https://huggingface.co/FahadAlAlawi/DeepSeek-V4.1-Flash-1214-Basalt-RTX40) |
 | [Qwen3.8-27B](docs/models/qwen38-27b.md) | 262K | text, image, video | `Qwen3.8-27B-QUASAR-NVFP4` | [Hugging Face](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
@@ -354,39 +311,62 @@ Refer to each source for pack availability and licensing.
 | [Mistral 5 Nano](docs/models/mistral5.md) | 1M | text, image | `Mistral-5-Nano-Preview-MXFP4` | [Hugging Face](https://huggingface.co/FahadAlAlawi/Mistral-5-Nano-Basalt-RTX40) |
 | [Muse Glimmer 1.5](docs/models/museglimmer.md) | 1M | text, image, video | `Muse-Glimmer-1.5-30B-NVFP4`, `Muse-Glimmer-1.5-30B-STQ-*`, `Muse-Glimmer-1.5-30B-IQ3_S*` | [Hugging Face](https://huggingface.co/FahadAlAlawi/Muse-Glimmer-1.5-Basalt-RTX40), [STQ packs](https://huggingface.co/florian862-art/Muse-Glimmer-1.5-30B-STQ-Basalt), [IQ3_S](https://huggingface.co/FahadAlAlawi/Muse-Glimmer-1.5-30B-IQ3_S-Basalt-RTX40), [IQ3_S uncensored](https://huggingface.co/FahadAlAlawi/Muse-Glimmer-1.5-30B-Uncensored-IQ3_S-Basalt-RTX40) |
 
-Qwen4-35B-A3B Unbound v2.0 (`Qwen4-35B-A3B-Unbound-NVFP4`, `NVFP4-PLE-Q8_0`, `MXFP8`, `MXFP8-PLE-Q8_0` packs): [Hugging Face](https://huggingface.co/FahadAlAlawi/Qwen4-35B-A3B-Unbound-v2.0-Basalt-RTX40).
+Additional community packs:
+- **Qwen4-35B-A3B Unbound v2.0** (`NVFP4`, `NVFP4-PLE-Q8_0`, `MXFP8`, `MXFP8-PLE-Q8_0`): [Hugging Face](https://huggingface.co/FahadAlAlawi/Qwen4-35B-A3B-Unbound-v2.0-Basalt-RTX40).
+- **Mistral 5 Nano Preview:** 55.15 GiB MXFP4 pack; runs on 16 GB RTX 40-Series cards with expert homes in system RAM, supporting text, images (`--vision dynamic`), tool calling, MTP drafting, and up to 1M context ([Mistral 5 guide](docs/models/mistral5.md)).
+- **Muse Glimmer 1.5 30B:** Supports NVFP4, dense STQ (`PAIR1`), and 16 GB IQ3_S packs (text-only and text + vision) with DFlash 2 drafting ([Muse Glimmer guide](docs/models/museglimmer.md)).
+- **DeepSeek-V4.1-Flash:** Available as `UD-IQ1_M` (~260 GB) and two-part native MXFP4 (`-01` + `-02`, ~511 GB) with Engram table, DSpark drafter, and vision projector ([DeepSeek-V4.1 guide](docs/models/deepseek41.md)).
+
+---
+
+## Interface & Visual Preview
+
+<details>
+<summary><strong>Web Console (English &amp; RTL Arabic) and Benchmark Previews</strong></summary>
+<br />
+<div align="center">
+  <img src="docs/img/EN_web.webp" alt="Basalt-RTX40 English Web Console" width="400" />
+  &nbsp;
+  <img src="docs/img/AR_web.webp" alt="Basalt-RTX40 Arabic RTL Web Console" width="400" />
+  <br />
+  <img src="docs/img/Benchmark_EN.gif" alt="Basalt-RTX40 Benchmark Preview" width="700" />
+  <br />
+  <img src="docs/img/basalt-qwen4-35b-a3b.webp" alt="Qwen4-35B-A3B Benchmark Summary" width="400" />
+</div>
+</details>
+
+---
 
 ## Documentation
 
-| Guide                                                    | Description                                  |
-|:---------------------------------------------------------|:---------------------------------------------|
-| [Getting Started](docs/running.md)                       | Run the server and start chatting.           |
-| [Configuration](docs/configuration/index.md)             | Configure models and inference options.      |
-| [Example Configurations](docs/configuration/examples.md) | Ready-to-use configuration examples.         |
-| [Supported Platforms](docs/platforms.md)                 | Platform-specific information.               |
-| [Models](docs/models/index.md)                           | Model packs, capabilities and compatibility. |
-| [Model Files](docs/model-file.md)                        | Model file formats and conversion.           |
-| [Building from Source](docs/building.md)                 | Build Basalt-RTX40 yourself.                 |
-| [Offline Benchmark](docs/offline-benchmark.md)           | Windows benchmark runner and its outputs.    |
+| Category | Guide | Description |
+| :--- | :--- | :--- |
+| **Deployment** | [Installation Guide](docs/install.md) | Automated, manual, offline, and container installation walkthroughs. |
+| | [Release Verification](docs/release-manifest.md) | `minisign` signature checks, SHA-256 verification, and Defender scan policy. |
+| | [Supported Platforms](docs/platforms.md) | OS/glibc/driver baselines, Docker hardening, FFmpeg, and WSL2 notes. |
+| | [Building from Source](docs/building.md) | Toolchain setup, CMake presets, and single-model builds. |
+| **Operations** | [Running Basalt](docs/running.md) | Server lifecycle, concurrency, session affinity, logging, and GPU pause/wake. |
+| | [Configuration Reference](docs/configuration/index.md) | `basalt_config.json` v2 schema, CLI flags, placement, and diagnostics. |
+| | [Example Configurations](docs/configuration/examples.md) | Production-ready single-model and multi-model configuration templates. |
+| | [API Reference](docs/api.md) | OpenAI, Anthropic, Responses, streaming, auth, and OpenAPI 3.1 endpoints. |
+| | [Metrics](docs/metrics.md) | Prometheus `/metrics` and `/v1/status` observability reference. |
+| **Models & Tools** | [Models Overview](docs/models/index.md) | Architecture matrix, context limits, drafters, vision, and KV support. |
+| | [Model Files & Conversion](docs/model-file.md) | `.basalt` container format and GGUF/checkpoint conversion workflow. |
+| | [Offline Benchmark](docs/offline-benchmark.md) | Windows offline benchmark runner parameters and outputs. |
+| **Architecture** | [Multi-GPU Execution](docs/architecture/multi-gpu.md) | Peer, split, and tensor-parallel execution across Ada cards. |
+| | [Continuous Batching](docs/architecture/batching.md) | Slot scheduling, KV pooling, and lossless identity rules. |
 
-## Project background
+---
 
-The Ada port comes from [FahadAlAlawi/Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40).
+## Project Background & Attribution
 
-Basalt-RTX40 is an independent fork of
-[Basalt](https://github.com/jesdga95/basalt), adapted and maintained to
-bring its inference capabilities to NVIDIA Ada Lovelace GPUs.
+- Ada Lovelace (`sm_89`) adaptation originated from [FahadAlAlawi/Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40).
+- Core inference engine adapted from [Basalt](https://github.com/jesdga95/basalt).
 
-Special thanks to the original Basalt contributors and the projects that
-make this work possible:
+Acknowledgments to the projects that made this work possible: [Basalt](https://github.com/jesdga95/basalt), [Strata](https://github.com/Niko1221/Strata), [Infernix](https://github.com/Wallawalla47/Infernix), [ggml / llama.cpp](https://github.com/ggml-org/llama.cpp), and [NInfer](https://github.com/Neroued/ninfer).
 
-- [Basalt](https://github.com/jesdga95/basalt)
-- [Strata](https://github.com/Niko1221/Strata)
-- [Infernix](https://github.com/Wallawalla47/Infernix)
-- [ggml / llama.cpp](https://github.com/ggml-org/llama.cpp)
-- [NInfer](https://github.com/Neroued/ninfer)
+Contributions are welcome — please review [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request.
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
-
+MIT License. See [LICENSE](LICENSE) and [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) for details.

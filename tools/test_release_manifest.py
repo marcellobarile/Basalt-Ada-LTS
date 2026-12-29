@@ -218,3 +218,67 @@ def test_install_sh_syntax_and_help():
     if sys.platform != "win32":
         help_run = subprocess.run(["bash", str(script), "--help"], capture_output=True, text=True, check=False)
         assert help_run.returncode == 0 and "Basalt-RTX40 Linux Installer" in help_run.stdout
+
+
+@pytest.mark.skipif(sys.platform != "win32" or not shutil.which("powershell.exe"), reason="Windows PowerShell test")
+def test_uninstall_ps1_removes_runtime_and_preserves_user_data(tmp_path):
+    root = Path(__file__).parents[1]
+    script = root / "uninstall.ps1"
+    help_run = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Help"],
+        capture_output=True, text=True, check=False,
+    )
+    assert help_run.returncode == 0 and "Basalt-RTX40 Windows Uninstaller" in help_run.stdout
+
+    install_root = tmp_path / "install"
+    (install_root / "bin").mkdir(parents=True)
+    (install_root / ".venv").mkdir()
+    (install_root / ".venv" / "pyvenv.cfg").write_text("home = test\n")
+    (install_root / "models").mkdir()
+    (install_root / "models" / "pack.basalt").write_bytes(b"weights")
+    (install_root / "basalt_config.json").write_text('{"version":2}\n')
+    (install_root / "bin" / "basalt.exe").write_bytes(b"exe")
+    (install_root / "bin" / "cublas64_13.dll").write_bytes(b"cublas")
+    (install_root / "bin" / "cublasLt64_13.dll").write_bytes(b"cublasLt")
+    (install_root / "bin" / "avformat-62.dll").write_bytes(b"ffmpeg")
+    fake_home = tmp_path / "home"
+    cache_dir = fake_home / ".cache" / "basalt"
+    cache_dir.mkdir(parents=True)
+    (cache_dir / "engine.log").write_text("log\n")
+
+    env = dict(os.environ, USERPROFILE=str(fake_home))
+    dry = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+         "-Root", str(install_root), "-DryRun"],
+        env=env, capture_output=True, text=True, check=False,
+    )
+    assert dry.returncode == 0 and "Dry run complete" in dry.stdout, dry.stdout + "\n" + dry.stderr
+    assert (install_root / ".venv").exists()
+    assert (install_root / "bin" / "cublas64_13.dll").exists()
+    assert cache_dir.exists()
+
+    run = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+         "-Root", str(install_root), "-Yes"],
+        env=env, capture_output=True, text=True, check=False,
+    )
+    assert run.returncode == 0, run.stdout + "\n" + run.stderr
+    assert not (install_root / ".venv").exists()
+    assert not (install_root / "bin" / "cublas64_13.dll").exists()
+    assert not (install_root / "bin" / "cublasLt64_13.dll").exists()
+    assert not (install_root / "bin" / "avformat-62.dll").exists()
+    assert not cache_dir.exists()
+    # User data and engine executables must remain untouched
+    assert (install_root / "bin" / "basalt.exe").exists()
+    assert (install_root / "models" / "pack.basalt").exists()
+    assert (install_root / "basalt_config.json").exists()
+
+
+@pytest.mark.skipif(not shutil.which("bash"), reason="requires bash")
+def test_uninstall_sh_syntax_and_help():
+    root = Path(__file__).parents[1]
+    script = root / "uninstall.sh"
+    assert subprocess.run(["bash", "-n", str(script)], check=False).returncode == 0
+    if sys.platform != "win32":
+        help_run = subprocess.run(["bash", str(script), "--help"], capture_output=True, text=True, check=False)
+        assert help_run.returncode == 0 and "Basalt-RTX40 Linux Uninstaller" in help_run.stdout
