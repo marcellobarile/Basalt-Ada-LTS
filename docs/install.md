@@ -57,8 +57,11 @@ Run the bundled setup script from the extracted archive root:
 
 | Platform | Command |
 | :--- | :--- |
-| **Windows (PowerShell)** | `.\install.ps1` *(or double-click `Install-Basalt.bat`)* |
+| **Windows (Recommended)** | `.\Install-Basalt.bat` *(or double-click `Install-Basalt.bat` in File Explorer)* |
+| **Windows (PowerShell direct)** | `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` |
 | **Linux (x64 / Arm64)** | `./install.sh` *(portable; requires no `sudo`)* |
+
+> **Windows PowerShell Execution Policy:** Default Windows systems have PowerShell script execution set to `Restricted` (or `RemoteSigned` with Mark-of-the-Web on downloaded ZIPs), so running `.\install.ps1` directly fails with `running scripts is disabled on this system`. Use `.\Install-Basalt.bat` or `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1`—both scope the bypass to that single command without changing your system execution policy. You can pass any `install.ps1` flags directly to `Install-Basalt.bat` (for example, `.\Install-Basalt.bat -SkipFfmpeg`). On enterprise hosts where Group Policy (`MachinePolicy` / `UserPolicy`) blocks all unsigned scripts, use [Option B: Manual or Air-Gapped Setup](#option-b-manual-or-air-gapped-setup).
 
 **What the setup script performs:**
 
@@ -201,7 +204,8 @@ Stop any running `basalt` server, then run the bundled uninstaller from the inst
 
 | Platform | Command |
 | :--- | :--- |
-| **Windows (PowerShell)** | `.\uninstall.ps1` *(or double-click `Uninstall-Basalt.bat`)* |
+| **Windows (Recommended)** | `.\Uninstall-Basalt.bat` *(or double-click `Uninstall-Basalt.bat`)* |
+| **Windows (PowerShell direct)** | `powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1` |
 | **Linux (x64 / Arm64)** | `./uninstall.sh` |
 
 By default, the uninstaller removes:
@@ -246,8 +250,8 @@ For Docker deployments, remove the container and image (`docker rm -f basalt && 
 
 | Symptom | Cause & Resolution |
 | :--- | :--- |
-| **PowerShell blocks `.\install.ps1`** | Run `powershell -ExecutionPolicy Bypass -File .\install.ps1` or double-click `Install-Basalt.bat`. |
-| **Missing `cublas64_13.dll` or `libcublas.so.13`** | Re-run `.\install.ps1 -Force` / `./install.sh --force`, or verify the CUDA 13 library path is in `bin/`, `PATH` (Windows), or `ldconfig` / `LD_LIBRARY_PATH` (Linux) and reopen your terminal. |
+| **PowerShell blocks `.\install.ps1` (`running scripts is disabled on this system`)** | Run `.\Install-Basalt.bat` or `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` (scopes bypass to that command only). If your policy is `RemoteSigned` and the downloaded ZIP carries Mark-of-the-Web, run `Unblock-File .\install.ps1, .\uninstall.ps1` first. If enterprise Group Policy enforces `AllSigned` / `Restricted`, follow [Option B: Manual Setup](#option-b-manual-or-air-gapped-setup). |
+| **Missing `cublas64_13.dll` or `libcublas.so.13`** | Re-run `.\Install-Basalt.bat -Force` / `./install.sh --force`, or verify the CUDA 13 library path is in `bin/`, `PATH` (Windows), or `ldconfig` / `LD_LIBRARY_PATH` (Linux) and reopen your terminal. |
 | **Windows binary fails before `doctor` runs** | Install the [Visual C++ v14 Redistributable (x64)](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). |
 | **`GLIBC_2.38` or `GLIBCXX_3.4.32` not found (Linux)** | Release archives are built on Ubuntu 24.04. On Ubuntu 22.04 or older distributions, use the [Docker image](platforms.md#container-image) or [build from source](building.md). |
 | **Linux replies loop or output garbled text** | Upgrade NVIDIA 615-series drivers to `615.71.09` or newer (or use an R580 `580.95.05+` driver). |

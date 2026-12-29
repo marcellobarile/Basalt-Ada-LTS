@@ -57,11 +57,13 @@ Release archives do not bundle NVIDIA CUDA runtime libraries or a Python environ
 1. **Download and verify** the archive for your platform (`windows-x64`, `linux-x64`, or `linux-arm64`) along with `release.json` and `release.json.minisig` from [GitHub Releases](https://github.com/marcellobarile/Basalt-RTX40/releases). Verify the signature and SHA-256 hash before extraction ([Release Manifest Verification](docs/release-manifest.md)).
 2. **Extract the archive** and run the setup script from the extracted root directory:
 
-   **Windows (PowerShell):**
+   **Windows (PowerShell or Command Prompt):**
    ```powershell
-   .\install.ps1
+   .\Install-Basalt.bat
+   # or, directly via PowerShell (bypasses default Restricted policy for this command only):
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
    ```
-   *(Or double-click `Install-Basalt.bat` in File Explorer.)*
+   *(Or double-click `Install-Basalt.bat` in File Explorer. Flags such as `-SkipFfmpeg` can be passed to either command.)*
 
    **Linux (x64 / Arm64, no `sudo` required):**
    ```bash
@@ -69,10 +71,10 @@ Release archives do not bundle NVIDIA CUDA runtime libraries or a Python environ
    ```
 
    Common installer options:
-   - Skip optional FFmpeg video libraries: `.\install.ps1 -SkipFfmpeg` / `./install.sh --skip-ffmpeg`
-   - Force re-install of cuBLAS/FFmpeg into `bin/`: `.\install.ps1 -Force` / `./install.sh --force`
+   - Skip optional FFmpeg video libraries: `.\Install-Basalt.bat -SkipFfmpeg` / `./install.sh --skip-ffmpeg`
+   - Force re-install of cuBLAS/FFmpeg into `bin/`: `.\Install-Basalt.bat -Force` / `./install.sh --force`
    - Skip `uv` or `basalt doctor`: `-SkipUv` / `--skip-uv`, `-SkipDoctor` / `--skip-doctor`
-   - Uninstall runtime artifacts (preserving `models/` and `basalt_config.json`): `.\uninstall.ps1` (or `Uninstall-Basalt.bat`) / `./uninstall.sh` (supports `-DryRun`/`--dry-run`, `-Yes`/`--yes`, `-RemoveUv`/`--remove-uv`; see [Uninstalling](docs/install.md#7-uninstalling))
+   - Uninstall runtime artifacts (preserving `models/` and `basalt_config.json`): `.\Uninstall-Basalt.bat` (or `powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1`) / `./uninstall.sh` (supports `-DryRun`/`--dry-run`, `-Yes`/`--yes`, `-RemoveUv`/`--remove-uv`; see [Uninstalling](docs/install.md#7-uninstalling))
 
 ### Option 2: Docker (Hardened Container)
 
