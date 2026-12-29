@@ -259,3 +259,15 @@ Official `Qwen4-35B-A3B-NVFP4.basalt` pack, RTX 4080 16 GB, CUDA 13.4.92 build o
 On RTX 40-Series (`sm_89`) GPUs, MXFP8 decode tiles stream 16-byte `cp.async.cg` weight chunks with `L2::evict_first` over 2 shared-memory stages (100 KB SMEM carveout opt-in), `mid_chain_ada` fuses the 2048-wide GDN middle with `skip_quant` when `hc_fused_read_a3b` already produced `q8_1` activations, and `hc_fused_read_a3b` uses `evict_first` on streaming hyper-connection weights with exact `LR = 256` scale-copy bounds. Interleaved ABBA measurements on RTX 4070 SUPER 12 GB (`289.0 -> 299.8 tok/s` on `struct`, `-1.04 ms/window` verify time): [sm_89 decode benchmark](../benchmarks/qwen4-sm89-decode/benchmark.md).
 
 For spilled CPU experts, `ExpertPool` deduplicates MXFP8 activation prep once per batch/expert with a 1 KB L1-hot stack tile and `CpuWarm` warms up to 4 predicted next-layer CPU experts (capped at 16 MiB) between layer doorbells (+10.4% CPU pool bandwidth, -16.9% to -31.7% CPU-late waits on RTX 4070 SUPER + i9-13900KF): [CPU MoE memory benchmark](../benchmarks/cpu-moe-memory/benchmark.md).
+
+### MXFP8 expert cache misses on hybrid CPUs
+
+When several experts miss the GPU cache, the CPU pool assigns the first group of down-projection rows for each expert
+before assigning the second group for any expert. This leaves shorter tasks for the end of the layer and reduces the
+time other workers spend waiting for a slower core. Each task still uses the same rows and arithmetic. If all requested
+experts are already in RAM, the engine also skips waking the file read-ahead worker. Both changes apply automatically.
+
+On an RTX 4070 SUPER and i9-13900KF with 2,112 expert slots, the host's average wait for the last worker fell from
+24.48 to 16.11 µs per batch. The full CPU phase took 1.3% less time. Decode throughput rose 0.8% on conv and 0.4%
+on struct. Prose varied between runs. See the [CPU miss benchmark](../benchmarks/qwen4-cpu-misses/benchmark.md)
+for the fixed-cache comparison, automatic cache sizing results and Mistral regression checks.
