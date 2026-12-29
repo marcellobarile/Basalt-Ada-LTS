@@ -167,7 +167,13 @@ static_assert(128 + UPSC_B + HC * UPCM_SL * 4 + (UPCM_SL * UPGB8 > UPCM ? UPCM_S
 
 // Cooperative cp.async.cg equivalent of hc_up_tma for sm_80/sm_89 (all THREADS participate).
 __device__ void hc_up_cp(const HcFusedArgs& a, UpSlice sl, int tid, char* smem, uint16_t* sc) {
-    constexpr int NK = LR / 16;   // 20 16-byte k-chunks
+    constexpr int NK = LR / 16;   // 16-byte k-chunks (16 for LR=256, 20 for LR=320)
+    constexpr int kSc16 = (SU8 * 2) / 16;   // 16-byte scale chunks per slot (1 for LR=256, 2 for LR=320)
+    static_assert((SU8 * 2) % 16 == 0 && kSc16 >= 1, "up scales 16-byte aligned");
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ == 890
+    uint64_t pol;
+    asm volatile("createpolicy.fractional.L2::evict_first.b64 %0, 1.0;" : "=l"(pol));
+#endif
     for (int idx = tid; idx < NK * HC * UPCM_SL; idx += THREADS) {
         const int k = idx / (HC * UPCM_SL);
         const int slot = idx - k * (HC * UPCM_SL);
@@ -176,22 +182,32 @@ __device__ void hc_up_cp(const HcFusedArgs& a, UpSlice sl, int tid, char* smem, 
         char* dst = smem + k * UPCM_CH + slot * 16;
         if (dd < sl.nc) {
             const char* src = reinterpret_cast<const char*>(a.q_up + ((size_t) c * N + (sl.c0 + dd)) * LR + k * 16);
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ == 890
+            asm volatile("cp.async.cg.shared.global.L2::cache_hint [%0], [%1], 16, %2;\n"
+                         ::"r"(smem_u32(dst)), "l"(src), "l"(pol) : "memory");
+#else
             asm volatile("cp.async.cg.shared.global [%0], [%1], 16;\n"
                          ::"r"(smem_u32(dst)), "l"(src) : "memory");
+#endif
         } else {
             *reinterpret_cast<int4*>(dst) = make_int4(0, 0, 0, 0);
         }
     }
-    for (int idx = tid; idx < HC * UPCM_SL * 2; idx += THREADS) {
-        const int slot = idx >> 1;
-        const int half16 = idx & 1;
+    for (int idx = tid; idx < HC * UPCM_SL * kSc16; idx += THREADS) {
+        const int slot = idx / kSc16;
+        const int half16 = idx - slot * kSc16;
         const int c = slot / UPCM_SL;
         const int dd = slot - c * UPCM_SL;
         char* dst = reinterpret_cast<char*>(sc + slot * SU8) + half16 * 16;
         if (dd < sl.nc) {
             const char* src = reinterpret_cast<const char*>(a.s_up + ((size_t) c * N + (sl.c0 + dd)) * SU8) + half16 * 16;
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ == 890
+            asm volatile("cp.async.cg.shared.global.L2::cache_hint [%0], [%1], 16, %2;\n"
+                         ::"r"(smem_u32(dst)), "l"(src), "l"(pol) : "memory");
+#else
             asm volatile("cp.async.cg.shared.global [%0], [%1], 16;\n"
                          ::"r"(smem_u32(dst)), "l"(src) : "memory");
+#endif
         } else {
             *reinterpret_cast<int4*>(dst) = make_int4(0, 0, 0, 0);
         }

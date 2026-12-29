@@ -43,10 +43,11 @@ constexpr int kMaxGroups = 256;      ///< groups (experts) a call has at most
 template<int TY, int K, int TT_, int ROWS_, int NS_>
 struct Cfg {
     static constexpr int TT = TT_, ROWS = ROWS_, NS = NS_, NT = 2 * ROWS_;
+    static constexpr bool W16 = TY == kMxfp8 && (K % 512 == 0);  ///< 16-byte aligned chunks (ROWB % 16 == 0): 9x 16B cp.async.cg
     static constexpr int ROWB = TY == kNvfp4 ? K / 64 * 36 : K / 128 * 132;   ///< bytes of a weight row
     static constexpr int CB = TY == kNvfp4 ? 72 : 132;                         ///< bytes of a row's chunk
-    static constexpr int WSZ = TY == kNvfp4 ? 72 : 136;  ///< bytes staged a row a chunk: 8-byte pieces from the 8-aligned byte at or before it
-    static constexpr int WP = WSZ / 8;
+    static constexpr int WSZ = TY == kNvfp4 ? 72 : W16 ? 144 : 136;  ///< bytes staged a row a chunk
+    static constexpr int WP = W16 ? WSZ / 16 : WSZ / 8;
     static constexpr int KC = K / kChunk;
     static constexpr int AST = 2 * kChunk + 16;          ///< a staged activation chunk's stride (16 more: no bank conflicts)
     static constexpr int W_SLOT = ROWS * WSZ, A_SLOT = TT * AST, SLOT = W_SLOT + A_SLOT;
@@ -64,10 +65,24 @@ __device__ __forceinline__ uint64_t evict_first_policy() {
     asm volatile("createpolicy.fractional.L2::evict_first.b64 %0, 1.0;" : "=l"(p));
     return p;
 }
-// (the 8-byte copy takes no L2 cache hint: the hinted form traps on sm_120)
+// (the 8-byte copy takes the L2 cache hint on sm_89 only: the hinted form traps on sm_120)
 __device__ __forceinline__ void cp_async8(void* dst, const void* src, uint64_t pol) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ == 890
+    asm volatile("cp.async.ca.shared.global.L2::cache_hint [%0], [%1], 8, %2;"
+                 ::"r"(smem_u32(dst)), "l"(src), "l"(pol) : "memory");
+#else
     (void) pol;
     asm volatile("cp.async.ca.shared.global [%0], [%1], 8;" ::"r"(smem_u32(dst)), "l"(src) : "memory");
+#endif
+}
+__device__ __forceinline__ void cp_async16_hint(void* dst, const void* src, uint64_t pol) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ == 890
+    asm volatile("cp.async.cg.shared.global.L2::cache_hint [%0], [%1], 16, %2;"
+                 ::"r"(smem_u32(dst)), "l"(src), "l"(pol) : "memory");
+#else
+    (void) pol;
+    asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(smem_u32(dst)), "l"(src) : "memory");
+#endif
 }
 __device__ __forceinline__ void cp_async16(void* dst, const void* src) {
     asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(smem_u32(dst)), "l"(src) : "memory");
@@ -239,16 +254,19 @@ __device__ __forceinline__ void item_loop(uint8_t* smem, const uint8_t* const* r
     const int ra = GU ? 8 * w + g : 16 * w + 2 * g;
     const int rb = GU ? C::ROWS / 2 + 8 * w + g : 16 * w + 2 * g + 1;
     // a thread's copies of every chunk, worked out once: weight piece id = tid + NT k (row id / WP, piece id % WP) at its
-    // row's offset from the first row's 8-aligned start, activation piece id = tid + NT k (entry id / 16, piece id % 16)
+    // row's offset from the first row's aligned start, activation piece id = tid + NT k (entry id / 16, piece id % 16)
     constexpr int WS = (C::ROWS * C::WP + C::NT - 1) / C::NT, AS = (C::TT * 16 + C::NT - 1) / C::NT;
+    constexpr uintptr_t kWAlign = C::W16 ? 16 : 8;
+    constexpr uint32_t kWMask = (uint32_t) (kWAlign - 1);
     const uint8_t* const wbase =
-        reinterpret_cast<const uint8_t*>(reinterpret_cast<uintptr_t>(rowp[0]) & ~(uintptr_t) 7);
+        reinterpret_cast<const uint8_t*>(reinterpret_cast<uintptr_t>(rowp[0]) & ~(kWAlign - 1));
     uint32_t woff[WS], wdst[WS];
 #pragma unroll
     for (int k = 0; k < WS; ++k) {
         const int id = tid + C::NT * k, r = id / C::WP, p = id - r * C::WP;
         woff[k] = id < C::ROWS * C::WP ? (uint32_t) (rowp[r] - wbase) : 0u;
-        wdst[k] = (uint32_t) (r * C::WSZ + 8 * p) | (uint32_t) (8 * p) << 16;
+        const uint32_t po = (uint32_t) (p * (C::W16 ? 16 : 8));
+        wdst[k] = (uint32_t) (r * C::WSZ + po) | (po << 16);
     }
     uint32_t aoff[AS];
 #pragma unroll
@@ -260,8 +278,11 @@ __device__ __forceinline__ void item_loop(uint8_t* smem, const uint8_t* const* r
         uint8_t* ws = smem + s * C::SLOT;
 #pragma unroll
         for (int k = 0; k < WS; ++k) {
-            if (C::ROWS * C::WP % C::NT == 0 || tid + C::NT * k < C::ROWS * C::WP)
-                cp_async8(ws + (wdst[k] & 0xffffu), wbase + ((woff[k] + (uint32_t) (q * C::CB)) & ~7u) + (wdst[k] >> 16), pol);
+            if (C::ROWS * C::WP % C::NT == 0 || tid + C::NT * k < C::ROWS * C::WP) {
+                const uint8_t* src = wbase + ((woff[k] + (uint32_t) (q * C::CB)) & ~kWMask) + (wdst[k] >> 16);
+                if constexpr (C::W16) cp_async16_hint(ws + (wdst[k] & 0xffffu), src, pol);
+                else cp_async8(ws + (wdst[k] & 0xffffu), src, pol);
+            }
         }
     };
     const auto load_a = [&](int q, int s) {
@@ -284,8 +305,8 @@ __device__ __forceinline__ void item_loop(uint8_t* smem, const uint8_t* const* r
     for (int nb = 0; nb < NB; ++nb)
 #pragma unroll
         for (int m = 0; m < 4; ++m) acc[nb][m][0] = acc[nb][m][1] = acc[nb][m][2] = acc[nb][m][3] = 0.0f;
-    const int oa = TY == kMxfp8 ? (int) (reinterpret_cast<uintptr_t>(rowp[ra]) & 7) : 0;
-    const int ob = TY == kMxfp8 ? (int) (reinterpret_cast<uintptr_t>(rowp[rb]) & 7) : 0;
+    const int oa = TY == kMxfp8 ? (int) (reinterpret_cast<uintptr_t>(rowp[ra]) & kWMask) : 0;
+    const int ob = TY == kMxfp8 ? (int) (reinterpret_cast<uintptr_t>(rowp[rb]) & kWMask) : 0;
 #pragma unroll 1
     for (int q = 0; q < C::KC; ++q) {
         cp_wait<C::NS - 2>();
@@ -297,8 +318,9 @@ __device__ __forceinline__ void item_loop(uint8_t* smem, const uint8_t* const* r
         cp_commit();
         const uint8_t* W = smem + (q % C::NS) * C::SLOT;
         const uint8_t* A = W + C::W_SLOT;
-        // MXFP8: the chunk's offset in a staged row (the row's start plus q blocks of 132 bytes, mod 8)
-        const int qa = TY == kMxfp8 ? ((oa + 4 * q) & 7) : 0, qb = TY == kMxfp8 ? ((ob + 4 * q) & 7) : 0;
+        // MXFP8: the chunk's offset in a staged row (the row's start plus q blocks of 132 bytes, mod kWAlign)
+        const int qa = TY == kMxfp8 ? ((oa + 4 * q) & (int) kWMask) : 0;
+        const int qb = TY == kMxfp8 ? ((ob + 4 * q) & (int) kWMask) : 0;
 #pragma unroll
         for (int h = 0; h < 2; ++h) {
             uint32_t pa[8], pb[8];
@@ -448,8 +470,13 @@ __device__ __forceinline__ void down_item(const Plan& P, const NativeExpertLayou
         for (int id = tid; id < C::ROWS * C::WP; id += C::NT) {
             const int r = id / C::WP, p = id - r * C::WP;
             const uint8_t* a = s_rowp[r] + q * C::CB;
-            const uint8_t* a8 = reinterpret_cast<const uint8_t*>(reinterpret_cast<uintptr_t>(a) & ~(uintptr_t) 7);
-            cp_async8(ws + r * C::WSZ + 8 * p, a8 + 8 * p, pol);
+            if constexpr (C::W16) {
+                const uint8_t* a16 = reinterpret_cast<const uint8_t*>(reinterpret_cast<uintptr_t>(a) & ~(uintptr_t) 15);
+                cp_async16_hint(ws + r * C::WSZ + 16 * p, a16 + 16 * p, pol);
+            } else {
+                const uint8_t* a8 = reinterpret_cast<const uint8_t*>(reinterpret_cast<uintptr_t>(a) & ~(uintptr_t) 7);
+                cp_async8(ws + r * C::WSZ + 8 * p, a8 + 8 * p, pol);
+            }
         }
     }
     if constexpr (PDL) {

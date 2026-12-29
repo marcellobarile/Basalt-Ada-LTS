@@ -111,11 +111,11 @@ constexpr int kCompactSmMax = 64;
 #endif  // BASALT_CUDA_CC >= 90
 
 // MXFP8 (expert_tile.cuh's kernels; rows twice NVFP4's bytes): below kMxNarrow pairs 64 weight rows an item by 8 entries
-// over three stages (more items: a few experts' rows still fill the card), then 128 rows by 8, 128 rows by 16 over two
-// stages from kMxMid, and 64 rows by 32 from kMxWide, where most experts have more than 16 entries.
+// over two stages, then 128 rows by 8 over two stages (SMEM <= 44 KB -> 2 CTAs/SM on sm_89's 100 KB opt-in carveout),
+// 128 rows by 16 over two stages from kMxMid, and 64 rows by 32 from kMxWide.
 constexpr int kMxNarrow = 24, kMxMid = 128, kMxWide = 1024;
-template<int K> using MxNarrow = xt::Cfg<xt::kMxfp8, K, 8, 64, 3>;
-template<int K> using MxSmall = xt::Cfg<xt::kMxfp8, K, 8, 128, 3>;
+template<int K> using MxNarrow = xt::Cfg<xt::kMxfp8, K, 8, 64, 2>;
+template<int K> using MxSmall = xt::Cfg<xt::kMxfp8, K, 8, 128, 2>;
 template<int K> using MxMid = xt::Cfg<xt::kMxfp8, K, 16, 128, 2>;
 template<int K> using MxWide = xt::Cfg<xt::kMxfp8, K, 32, 64, 2>;
 
@@ -153,14 +153,21 @@ NativeExpertLayout layout_of(const Experts& e) {
 }
 
 void ensure_smem(const void* kern, size_t smem) {
-    if (smem <= 44 * 1024) return;
     static thread_local std::vector<std::pair<const void*, int>> set_kerns;
     int dev = 0;
     check_err(cudaGetDevice(&dev), "moe tile device");
     for (const auto& kd : set_kerns) {
         if (kd.first == kern && kd.second == dev) return;
     }
-    check_err(cudaFuncSetAttribute(kern, cudaFuncAttributeMaxDynamicSharedMemorySize, (int) smem), "moe tile smem");
+    // On sm_89 (100 KB max SMEM vs 64 KB default carveout), request the max SMEM carveout whenever
+    // two CTAs exceed 64 KB so 2-CTA/SM tile shapes (e.g. 41-47 KB) stay at 2 CTAs/SM.
+    if (smem > 30 * 1024) {
+        check_err(cudaFuncSetAttribute(kern, cudaFuncAttributePreferredSharedMemoryCarveout,
+                                       cudaSharedmemCarveoutMaxShared), "moe tile carveout");
+    }
+    if (smem > 44 * 1024) {
+        check_err(cudaFuncSetAttribute(kern, cudaFuncAttributeMaxDynamicSharedMemorySize, (int) smem), "moe tile smem");
+    }
     set_kerns.emplace_back(kern, dev);
 }
 
@@ -538,9 +545,9 @@ constexpr int kInkWidth = 2304, kInkFf = 1152;
 // The tile shapes by the call's pairs: the fewest take shallow 8-entry tiles, a few more deeper pipelines (NVFP4 gate/up) or
 // wider items (MXFP8), more 16-entry tiles, a wide batch 32-entry tiles. Every shape gives an entry the same bits.
 constexpr int kLNarrow = 24, kLSmall = 128, kLWide = 1024;
-template<int TY, int K> using LNarrow = xt::Cfg<TY, K, 8, 64, 3>;
-template<int TY, int K> using LSmall = xt::Cfg<TY, K, 8, TY == xt::kNvfp4 ? 64 : 128, 3>;
-template<int TY, int K> using LSmallGu = xt::Cfg<TY, K, 8, TY == xt::kNvfp4 ? 64 : 128, TY == xt::kNvfp4 ? 8 : 3>;
+template<int TY, int K> using LNarrow = xt::Cfg<TY, K, 8, 64, TY == xt::kNvfp4 ? 3 : 2>;
+template<int TY, int K> using LSmall = xt::Cfg<TY, K, 8, TY == xt::kNvfp4 ? 64 : 128, TY == xt::kNvfp4 ? 3 : 2>;
+template<int TY, int K> using LSmallGu = xt::Cfg<TY, K, 8, TY == xt::kNvfp4 ? 64 : 128, TY == xt::kNvfp4 ? 8 : 2>;
 template<int TY, int K> using LMid = xt::Cfg<TY, K, 16, 128, 2>;
 template<int TY, int K> using LWide = xt::Cfg<TY, K, 32, TY == xt::kNvfp4 ? 128 : 64, 2>;
 

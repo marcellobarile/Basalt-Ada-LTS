@@ -165,6 +165,130 @@ int ada_main(int iters) {
         }
     }
     if (K::wait_abort_code() != 0) { std::printf("sm_89: abort word %s\n", K::wait_abort_text(K::wait_abort_code()).c_str()); ++bad; }
+
+    // 2048-wide (Qwen4-35B-A3B: N=2048, HK=16, HV=32, C=8192, ZV=4096, z on dense_tc) parity + timing
+    {
+        constexpr int N2 = 2048, HK2 = 16, HV2 = 32, C2 = (2 * HK2 + HV2) * S, ZV2 = HV2 * S;
+        const size_t XQB2 = (size_t) TM * (N2 / 32) * 36, YQB2 = (size_t) TM * (ZV2 / 32) * 36;
+        auto make2 = [&](int t) {
+            AL w{};
+            w.t = t;
+            w.wq = upload(rand_type_host(t, (size_t) C2 * (N2 / 256), rng));
+            w.wz = upload(rand_type_host(t, (size_t) ZV2 * (N2 / 256), rng));
+            w.wo = upload(rand_type_host(t, (size_t) N2 * (ZV2 / 256), rng));
+            K::DecRecArgs& a = w.rec;
+            a.state = upload(randn((size_t) S * HV2 * S + (size_t) C2 * 3, 0.1f, rng));
+            a.conv_w = upload(randn((size_t) C2 * 4, 0.5f, rng));
+            std::vector<float> dt = randn(HV2, 1.f, rng), sa(HV2), gm(S);
+            for (auto& v : sa) v = -std::exp(randn(1, 1.f, rng)[0]);
+            for (auto& v : gm) v = 1.f + randn(1, 0.1f, rng)[0];
+            a.dt = upload(dt); a.ssm_a = upload(sa); a.gamma = upload(gm);
+            std::vector<uint16_t> wa((size_t) HV2 * N2), wbt((size_t) HV2 * N2);
+            std::normal_distribution<float> nd3(0.f, 0.03f);
+            for (auto& v : wa) v = bf16(nd3(rng));
+            for (auto& v : wbt) v = bf16(nd3(rng));
+            a.w_alpha = upload(wa); a.w_beta = upload(wbt);
+            a.x = x; a.qkv = qkv; a.z = z; a.h = hh; a.gate = gate; a.beta = beta; a.y = y; a.yq = yq;
+            a.C = C2; a.n_embd = N2; a.h_k = HK2; a.h_v = HV2; a.eps = 1e-6f;
+            return w;
+        };
+        auto seq2 = [&](const AL& w, int T, cudaStream_t st) {
+            const K::DecRecArgs& a = w.rec;
+            K::native_quantize_q8_1(x, xq, N2, T, st);
+            K::dense_tc(w.t, w.wq, xq, qkv, N2, C2, T, st);
+            K::gdn_conv_l2_multi(a.state + (size_t) S * HV2 * S, qkv, a.conv_w, hh, C2, 2 * HK2, a.eps, T, st, 0);
+            K::gdn_ab_multi(x, a.w_alpha, a.w_beta, a.dt, a.ssm_a, gate, beta, N2, HV2, T, st);
+            K::dense_tc(w.t, w.wz, xq, z, N2, ZV2, T, st);
+            K::gdn_step_norm_multi(const_cast<float*>(a.state), hh, C2, gate, beta, z, a.gamma, a.eps, y, HK2, HV2, T, nullptr, st, 0);
+            K::native_quantize_q8_1(y, yq, ZV2, T, st);
+            K::dense_tc(w.t, w.wo, yq, bo, ZV2, N2, T, st);
+        };
+        const size_t per_row2[] = {(size_t) (N2 / 32) * 36, (size_t) C2 * 4, (size_t) ZV2 * 4, (size_t) C2 * 4,
+                                   (size_t) HV2 * 4, (size_t) HV2 * 4, (size_t) ZV2 * 4, (size_t) (ZV2 / 32) * 36, (size_t) N2 * 4};
+        auto snap2 = [&](int T) {
+            std::vector<std::vector<uint8_t>> v;
+            for (size_t k = 0; k < 9; ++k) {
+                std::vector<uint8_t> h(per_row2[k] * T);
+                CK(cudaMemcpy(h.data(), bufs[k].first, h.size(), cudaMemcpyDeviceToHost));
+                v.push_back(h);
+            }
+            return v;
+        };
+        std::vector<AL> layers2 = {make2(8), make2(14)};
+        K::mid_chain_ada_enable(true, false);
+        for (const int gr : {0, 20}) for (const AL& w : layers2) {
+            grid = gr;
+            if (!K::mid_chain_supported(margs(w, 1))) { std::printf("sm_89 2048 grid %d types %d: not supported\n", gr, w.t); ++bad; continue; }
+            size_t tot = 0;
+            for (int T = 1; T <= TM; ++T) {
+                reset(); seq2(w, T, s); CK(cudaStreamSynchronize(s));
+                const auto ref = snap2(T);
+                for (int it = 0; it < iters; ++it) {
+                    reset(); mid(w, T, false, 0, s); CK(cudaStreamSynchronize(s));
+                    const auto g = snap2(T);
+                    for (size_t k = 0; k < ref.size(); ++k)
+                        for (size_t j = 0; j < ref[k].size(); ++j) tot += (ref[k][j] != g[k][j]);
+                }
+            }
+            std::printf("sm_89 2048 grid %3d types %2d/%2d/%2d: T1-T%d x%d vs unfused sequence %zu differing bytes\n",
+                        gr, w.t, w.t, w.t, TM, iters, tot);
+            bad += (int) tot;
+        }
+        // verify skip_quant=true (xq pre-populated, matching hc_fused_read's read_q8 path)
+        grid = 0;
+        for (const AL& w : layers2) {
+            size_t tot = 0;
+            for (int T = 1; T <= TM; ++T) {
+                reset(); seq2(w, T, s); CK(cudaStreamSynchronize(s));
+                const auto ref = snap2(T);
+                reset();
+                K::native_quantize_q8_1(x, xq, N2, T, s);
+                K::MidChainArgs a = margs(w, T);
+                a.skip_quant = true;
+                K::mid_chain(a, s);
+                CK(cudaStreamSynchronize(s));
+                const auto g = snap2(T);
+                for (size_t k = 0; k < ref.size(); ++k)
+                    for (size_t j = 0; j < ref[k].size(); ++j) tot += (ref[k][j] != g[k][j]);
+            }
+            std::printf("sm_89 2048 skip_quant types %2d/%2d/%2d: T1-T%d vs unfused sequence %zu differing bytes\n",
+                        w.t, w.t, w.t, TM, tot);
+            bad += (int) tot;
+        }
+        grid = 0;
+        std::vector<AL> cold2;
+        for (int i = 0; i < 8; ++i) cold2.push_back(make2(8));
+        const double bytes2 = ((double) C2 * (N2 / 256) + (double) ZV2 * (N2 / 256) + (double) N2 * (ZV2 / 256)) * sb_bytes(8);
+        for (const int T : {1, 2, 4, 8}) {
+            double us[2] = {};
+            for (int m = 0; m < 2; ++m) {
+                reset();
+                cudaGraph_t g; cudaGraphExec_t ge;
+                CK(cudaStreamBeginCapture(s, cudaStreamCaptureModeGlobal));
+                for (int i = 0; i < 30; ++i) {
+                    const AL& w = cold2[(size_t) i % cold2.size()];
+                    if (m == 0) seq2(w, T, s);
+                    else mid(w, T, false, i, s);
+                }
+                CK(cudaStreamEndCapture(s, &g));
+                CK(cudaGraphInstantiate(&ge, g, 0));
+                for (int i = 0; i < 3; ++i) CK(cudaGraphLaunch(ge, s));
+                CK(cudaStreamSynchronize(s));
+                CK(cudaEventRecord(e0, s));
+                for (int i = 0; i < 20; ++i) CK(cudaGraphLaunch(ge, s));
+                CK(cudaEventRecord(e1, s));
+                CK(cudaEventSynchronize(e1));
+                float ms = 0;
+                CK(cudaEventElapsedTime(&ms, e0, e1));
+                us[m] = 1e3 * ms / 20 / 30;
+                CK(cudaGraphExecDestroy(ge)); CK(cudaGraphDestroy(g));
+            }
+            std::printf("sm_89 2048 Q8_0 T=%d cold (us per layer, graph of 30): unfused %.2f, mid_chain %.2f (%.1f%%, %.0f GB/s of %.1f MB)\n",
+                        T, us[0], us[1], 100.0 * us[1] / us[0], bytes2 / us[1] / 1e3, bytes2 / 1e6);
+        }
+        (void) XQB2; (void) YQB2;
+    }
+
     K::mid_chain_ada_enable(true, false);
     std::printf(bad == 0 ? "mid_chain_parity (sm_89): bitwise\n" : "mid_chain_parity (sm_89): %d differing\n", bad);
     return bad != 0;

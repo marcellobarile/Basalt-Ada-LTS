@@ -131,7 +131,7 @@ bool Verifier::WindowRecorder::gdn(int64_t l, const LayerView& v, bool read_q8, 
     // compute capability 8.9 (--exp mid_ada=0 leaves it out, mid_ada=2 takes z on dense_tc): the unfused sequence
     // below as one persistent kernel with its bits (mid_chain.hpp).  It needs every SM, so the L2 read-ahead beside
     // the previous combine is joined first
-    if (gdnf == 0 && !v_.batch_rec_ && !v_.prof_on_ && !read_q8 && !ple_open && !lz_open && n <= kMidChainMaxT &&
+    if (gdnf == 0 && !v_.batch_rec_ && !v_.prof_on_ && !ple_open && !lz_open && n <= kMidChainMaxT &&
         v_.mid_yq_ != nullptr) {
         MidChainArgs ma;
         ma.T = n;
@@ -144,8 +144,9 @@ bool Verifier::WindowRecorder::gdn(int64_t l, const LayerView& v, bool read_q8, 
         ra.dt = (const float*) wdt->data; ra.ssm_a = (const float*) wsa->data; ra.z = v_.z_;
         ra.gamma = (const float*) wnm->data; ra.h = hb; ra.gate = gate; ra.beta = beta; ra.y = v_.y_;
         ra.yq = v_.mid_yq_;
-        ra.C = (int) C; ra.n_embd = (int) N; ra.h_k = (int) HK; ra.h_v = (int) HV; ra.eps = EPS;
+        ra.C = (int) C; ra.n_embd = (int) N; ra.h_k = (int) HK; ra.h_v = (int) HV; ra.eps = EPS; ra.gate_act = gate_act;
         ma.bo = v_.bo_;
+        ma.skip_quant = read_q8;
         if (mid_chain_supported(ma)) {
             ma.ord = mid_ord++;
             if (l2a_open) {

@@ -39,6 +39,8 @@ struct MidChainArgs {
     bool in_place = false;
     /// The rec heads start on per-tile readiness flags of their own qkv rows instead of the grid-wide pair count (bitwise).
     bool rec_flags = false;
+    /// Ada mid_chain_ada only: xq already holds the q8_1 rows of rec.x (e.g. written by hc_fused_read), skip phase 0 quantize.
+    bool skip_quant = false;
 };
 constexpr int kMidStampCtas = 170, kMidStampPts = 24;
 

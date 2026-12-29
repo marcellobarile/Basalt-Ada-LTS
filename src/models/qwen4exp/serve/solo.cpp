@@ -113,6 +113,8 @@ void Engine::solo_leave(std::string& e) {
         return;
     }
     (void) ver.wait_commit(e);
+    const std::string pr = ver.profile_report();   // --profile: the solo windows' GPU stages
+    if (!pr.empty()) basalt::log::raw("basalt solo GPU stages (ms/window):%s\n", pr.c_str());
     if (solo_bound_ != &ss) {
         basalt::core::SessionState& t = slot_state(solo_b_);
         t.ple_prev[0] = solo_bound_->ple_prev[0];

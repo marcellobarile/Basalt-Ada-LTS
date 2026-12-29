@@ -253,3 +253,7 @@ Official `Qwen4-35B-A3B-NVFP4.basalt` pack, RTX 4080 16 GB, CUDA 13.4.92 build o
 | nvfp4 | 576 | 1.85 GiB | 7833 -> 7836 | 11756 -> 11777 | 11838 -> 11861 | 192/517/152 -> 192/512/155 | 6704 -> 6564 |
 | k8v4 | 816 | 2.44 GiB | 5819 -> 7858 | 8209 -> 11954 | 8356 -> 12058 | 183/482/153 -> 185/480/151 | 6699 -> 6558 |
 | k8v5 | 928 | 2.71 GiB | 6584 -> 7742 | 9303 -> 11621 | 9299 -> 11701 | 179/478/155 -> 181/478/146 | 6696 -> 6556 |
+
+### `sm_89` MXFP8 decode optimizations
+
+On RTX 40-Series (`sm_89`) GPUs, MXFP8 decode tiles stream 16-byte `cp.async.cg` weight chunks with `L2::evict_first` over 2 shared-memory stages (100 KB SMEM carveout opt-in), `mid_chain_ada` fuses the 2048-wide GDN middle with `skip_quant` when `hc_fused_read_a3b` already produced `q8_1` activations, and `hc_fused_read_a3b` uses `evict_first` on streaming hyper-connection weights with exact `LR = 256` scale-copy bounds. Interleaved ABBA measurements on RTX 4070 SUPER 12 GB (`289.0 -> 299.8 tok/s` on `struct`, `-1.04 ms/window` verify time): [sm_89 decode benchmark](../benchmarks/qwen4-sm89-decode/benchmark.md).

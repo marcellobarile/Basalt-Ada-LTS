@@ -340,18 +340,32 @@ __device__ bool cn_issue(const HcFusedArgs& a, int d, int tid, char* smem, uint6
 #else
     (void) bars; (void) tm;
     if (4 * warp >= w.nrows) return true;
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ == 890
+    uint64_t pol;
+    asm volatile("createpolicy.fractional.L2::evict_first.b64 %0, 1.0;" : "=l"(pol));
+#endif
     for (int r = 0; r < 4; ++r) {
         const char* src_q = reinterpret_cast<const char*>(w.q + (size_t) (4 * warp + r) * D + w.hs * CN_W);
         char* dst_q = smem + (4 * warp + r) * CN_W;
         for (int c = lane; c < CN_W / 16; c += 32) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ == 890
+            asm volatile("cp.async.cg.shared.global.L2::cache_hint [%0], [%1], 16, %2;\n"
+                         ::"r"(smem_u32(dst_q + c * 16)), "l"(src_q + c * 16), "l"(pol) : "memory");
+#else
             asm volatile("cp.async.cg.shared.global [%0], [%1], 16;\n"
                          ::"r"(smem_u32(dst_q + c * 16)), "l"(src_q + c * 16) : "memory");
+#endif
         }
         if (lane < CN_SB / 16) {
             const char* src_s = reinterpret_cast<const char*>(w.s + (size_t) (4 * warp + r) * (D / G8) + w.hs * (CN_W / G8));
             char* dst_s = smem + CN_WB + warp * CN_SWT + r * CN_SB;
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ == 890
+            asm volatile("cp.async.cg.shared.global.L2::cache_hint [%0], [%1], 16, %2;\n"
+                         ::"r"(smem_u32(dst_s + lane * 16)), "l"(src_s + lane * 16), "l"(pol) : "memory");
+#else
             asm volatile("cp.async.cg.shared.global [%0], [%1], 16;\n"
                          ::"r"(smem_u32(dst_s + lane * 16)), "l"(src_s + lane * 16) : "memory");
+#endif
         }
     }
     asm volatile("cp.async.commit_group;\n" ::: "memory");
