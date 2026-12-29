@@ -4,7 +4,17 @@
 
 `Basalt-RTX40` ([marcellobarile/Basalt-RTX40](https://github.com/marcellobarile/Basalt-RTX40)) is a maintained Ada Lovelace (`sm_89`) fork of [FahadAlAlawi/Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40), independently adapted from [Basalt](https://github.com/jesdga95/basalt). It combines native C++/CUDA 13 inference kernels, multi-tier memory management, speculative decoding, and an OpenAI- and Anthropic-compatible serving stack for RTX 40-Series desktop, laptop, workstation, and data-center Ada GPUs.
 
-[Installation](#installation) | [Quick Start](#quick-start) | [Security & Verification](#security--supply-chain-verification) | [Performance](#performance) | [Supported Hardware & Models](#supported-hardware--models) | [Documentation](#documentation)
+[Installation](#installation) | [Quick Start](#quick-start) | [Security & Verification](#security--supply-chain-verification) | [Performance](#performance) | [Supported Hardware & Models](#supported-hardware--models) | [Interface](#interface--visual-preview) | [Documentation](#documentation)
+
+<br />
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/img/console-light.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/console-dark.webp">
+    <img src="docs/img/console-dark.webp" alt="Basalt-RTX40 Web Console — Ada Lithograph Dual Theme with Adaptive Prompt Routing Telemetry" width="100%" />
+  </picture>
+</p>
 
 ---
 
@@ -206,7 +216,7 @@ All fork optimizations below are bit-exact against reference kernels and validat
 
 #### Configuring Adaptive Prompt Routing
 
-Omit `short-read` (or set `"short-read": "auto"` to override a numeric `engine` default) to let supported Mistral 5 and Qwen4 setups tune their prompt-segment cutoff from live timings (disabled under `--reproducible`; set `"short-read": 0` to always prefer batched prefill, or pin a token count such as `320`):
+Omit `short-read` (or set `"short-read": "auto"` to override a numeric `engine` default) to let supported Mistral 5 and Qwen4 setups tune their prompt-segment cutoff from live timings (disabled under `--reproducible`; set `"short-read": 0` to always prefer batched prefill, or pin a token count such as `320`). Live cutoff moves, calibration ring progress, best window/batch timings, and per-path throughput are tracked in the **Web Console** (**Prefill** badge and **Stats** tab), `GET /metrics` (`short_read`), and Prometheus (`basalt_short_read_*`):
 
 ```json
 {
@@ -324,14 +334,20 @@ Additional community packs:
 
 ## Interface & Visual Preview
 
+The built-in web console ships with the **Ada Lithograph** dual dark/light theme, a 3-column telemetry bench (**Decode**, **Prefill** with live adaptive cutoff badge, and **Basalt Strata** hexagonal expert map), an inline **GPU Vitals** strip, **Adaptive Prompt Routing** breakdown in **Stats**, and a full **Requests Inspector** for conversations, reasoning traces, and tool calls.
+
+| Dark Console — Stats & Adaptive Prompt Routing | Light Console — Live Requests |
+| :---: | :---: |
+| ![Basalt-RTX40 Dark Console](docs/img/console-dark.webp) | ![Basalt-RTX40 Light Console](docs/img/console-light.webp) |
+
+<p align="center">
+  <img src="docs/img/requests-dark.webp" alt="Basalt-RTX40 Requests Inspector — Messages, Thinking, and Tool Calls" width="88%" />
+</p>
+
 <details>
-<summary><strong>Web Console (English &amp; RTL Arabic) and Benchmark Previews</strong></summary>
+<summary><strong>Benchmark &amp; Legacy Previews</strong></summary>
 <br />
 <div align="center">
-  <img src="docs/img/EN_web.webp" alt="Basalt-RTX40 English Web Console" width="400" />
-  &nbsp;
-  <img src="docs/img/AR_web.webp" alt="Basalt-RTX40 Arabic RTL Web Console" width="400" />
-  <br />
   <img src="docs/img/Benchmark_EN.gif" alt="Basalt-RTX40 Benchmark Preview" width="700" />
   <br />
   <img src="docs/img/basalt-qwen4-35b-a3b.webp" alt="Qwen4-35B-A3B Benchmark Summary" width="400" />
