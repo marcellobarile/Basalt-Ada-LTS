@@ -3,9 +3,12 @@
 // a short read, a given share or --reproducible changes nothing.
 #include "basalt/model/stage_tuner.hpp"
 #include "basalt/model/short_read.hpp"
+#include "basalt/protocol.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <string>
 
 using basalt::model::StageTuner;
 using basalt::model::link_stage_cuts;
@@ -40,6 +43,30 @@ int main() {
         CHECK(tuner.limit(320) == 160); // bound a downward move
         for (int i = 0; i < 4; ++i) tuner.observe(320, 16, 600, false, 3000);
         CHECK(tuner.limit(320) == 640); // expire old costs and bound an upward move
+        // verify stats snapshot, move count, per-path totals, and protocol line formatting
+        tuner.record(160, true, 600.0);
+        tuner.record(600, false, 1920.0);
+        tuner.record(4096, false, 4000.0);
+        tuner.record(0, true, 10.0);      // ignored
+        tuner.record(100, true, 0.0);     // ignored
+        const auto st = tuner.stats(true, 320, 16);
+        CHECK(st.auto_on && st.initial == 320 && st.limit == 640 && st.width == 16);
+        CHECK(st.moves == 3);
+        CHECK(st.win_samples == 2 && st.batch_samples == 4);
+        CHECK(std::abs(st.win_best_ms - 60.0) < 1e-6);
+        CHECK(std::abs(st.batch_best_ms - 3000.0) < 1e-6);
+        CHECK(st.win_reads == 1 && st.win_tokens == 160 && std::abs(st.win_ms - 600.0) < 1e-6);
+        CHECK(st.batch_reads == 2 && st.batch_tokens == 4696 && std::abs(st.batch_ms - 5920.0) < 1e-6);
+        const std::string line = basalt::protocol::short_read_line(st);
+        CHECK(line == "SREAD mode=auto initial=320 limit=640 width=16 moves=3 win_n=2 batch_n=4 "
+                      "win_best_ms=60.00 batch_best_ms=3000.00 win_reads=1 win_tok=160 win_ms=600.0 "
+                      "batch_reads=2 batch_tok=4696 batch_ms=5920.0\n");
+        tuner.reset();
+        const auto empty = tuner.stats(false, 0, 16);
+        CHECK(empty.limit == 0 && empty.moves == 0 && empty.win_samples == 0 && empty.win_reads == 0);
+        const std::string off_line = basalt::protocol::short_read_line(empty);
+        CHECK(off_line == "SREAD mode=off initial=0 limit=0 width=16 moves=0 win_n=0 batch_n=0 "
+                          "win_reads=0 win_tok=0 win_ms=0.0 batch_reads=0 batch_tok=0 batch_ms=0.0\n");
     }
     const int end = 48, chunks = 8;
     // a stage card 4x slower per layer: the balanced cut leaves it about a fifth of the layers

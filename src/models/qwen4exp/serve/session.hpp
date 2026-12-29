@@ -57,6 +57,7 @@ public:
     bool skip_draft_for_series(int rows) const override;
     int prompt_fold_window() const override;
     int64_t prompt_fold_turn_limit() const override { return e_.read_limit(); }
+    std::optional<basalt::model::ShortReadStats> short_read_stats() const override { return e_.short_read_stats(); }
     int own_window(const float* chance, int n) const override;
     bool copy_drafts() const override { return max_window() > 1; }   // a window of one row has nothing to copy
     // the model's PLE table: its lookup fills its window's whole room

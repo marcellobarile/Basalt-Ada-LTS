@@ -132,10 +132,20 @@ int SessionRuntime::init_after_input() {
     std::printf("INFO %s%s\n", (identity_words() + sessions_[0]->info_words()).c_str(),
                 sessions_[0]->prefill_yieldable() ? " prefill_yield_media=1 media_cache=1 media_references=1" : " media_cache=1 media_references=1");
     kv_ceiling_note();
+    short_read_note();
     std::printf("READY %lld stop\n", (long long) o.max_context);
     std::fflush(stdout);
     basalt::core::progress_at("idle");
     return 0;
+}
+
+void SessionRuntime::short_read_note() {
+    const auto st = session().short_read_stats();
+    if (!st) return;
+    const std::string line = basalt::protocol::short_read_line(*st);
+    if (line == sread_sent_) return;
+    sread_sent_ = line;
+    basalt::protocol::emit_text(line);
 }
 
 void SessionRuntime::print_info() {

@@ -95,7 +95,7 @@ from serve.engine.progress import narrate_start, start_errors, start_failure_hin
 from serve.engine.process_lines import (conversation_config, engine_line, frame_pipes,
                                         info_facts, info_kv_floors, info_kv_rooms, log_unparsed, pump_lines, relay_auto_flags,
                                         stamped_writer)
-from serve.engine.process_lines import AUTO_FLAGS, PreemptClock, conversation_facts, request_err  # noqa: F401
+from serve.engine.process_lines import AUTO_FLAGS, PreemptClock, conversation_facts, request_err, short_read_facts  # noqa: F401
 from serve.engine.process_control import slot_progress  # noqa: F401
 from serve.engine.process_control import EngineControl
 from serve.engine.process_control import WakeEvent, _WAKE, _attach_wake  # noqa: F401
@@ -180,6 +180,7 @@ class ProcessEngine(EngineControl, EngineSlots, EngineBatch, EngineSolo, EngineP
     info = _run_field("info")
     conversation = _run_field("conversation")
     conversation_totals = _run_field("conversation_totals")
+    short_read = _run_field("short_read")
     load_status = _run_field("load_status")
 
     @cached_property
@@ -470,6 +471,10 @@ class ProcessEngine(EngineControl, EngineSlots, EngineBatch, EngineSolo, EngineP
                 self.info.update(info_facts(line))
                 kv_rooms.extend(info_kv_rooms(line))
                 kv_floors.extend(info_kv_floors(line))
+            if line.startswith("SREAD "):
+                facts = short_read_facts(line)
+                if facts:
+                    self.short_read = facts
             if line.startswith("VIDEO "):                # whether the in-engine encoder reads video
                 self.video = line[6:].strip()
             if line.startswith("READY"):
@@ -967,6 +972,6 @@ class ProcessEngine(EngineControl, EngineSlots, EngineBatch, EngineSolo, EngineP
                     if self.proc is proc:
                         self.proc = None
                         self.ended = True
-                self.progress, self.last, self.conversation, self.conversation_totals = None, {}, {}, None
+                self.progress, self.last, self.conversation, self.conversation_totals, self.short_read = None, {}, {}, None, None
         if not exited and self.proc is proc:
             raise EngineStuck("the engine is still releasing GPU/RAM; retry unloading after it exits")

@@ -259,10 +259,12 @@ class ServiceStatus:
             self._drop_stale_best()
             best = {k: dict(v) for k, v in self.best.items()}
         console = getattr(self.engine, "console", None)
+        sr = getattr(self.engine, "short_read", None)
         return {**({"slots": rows if self.loaded() else []} if include_slots else {}),
                 "engine": engine, "live": live, "requests": hist[::-1][:REQUESTS_SHOWN], "best": best,
                 "experts_map": console.expert_map() if console is not None else None,
                 "gaps": console.gaps() if console is not None else None,
+                "short_read": dict(sr) if isinstance(sr, dict) and sr else None,
                 "started": int(self.started_at), "totals": totals,
                 # the configured tier sizes under the engine's reported figures: the panel shows a tier as off
                 # from the start, and the engine's CONV lines overwrite the figures when they arrive

@@ -369,6 +369,7 @@ int Engine::serve() {
     warm_batch_graphs();
     warm_dflash2_commit();
     warm_prompt_path(static_cast<Session&>(*started.sessions[0]));
+    read_tuner_.reset();
     if (o.diag_batch_check) {   // after the warm-up serving runs, so the check meets the engine as a request does
         init_repro_kv_budget();
         const int rc = batch_check(started);

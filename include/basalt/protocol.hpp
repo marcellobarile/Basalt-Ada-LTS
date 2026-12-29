@@ -13,6 +13,7 @@
 
 #include "basalt/core/conversation_memory.hpp"
 #include "basalt/log.hpp"
+#include "basalt/model/short_read.hpp"
 #include "basalt/platform/format_check.hpp"
 
 namespace basalt::protocol {
@@ -118,6 +119,32 @@ inline std::string conversation_line(size_t parked, size_t bytes, size_t retaine
         std::snprintf(ms, sizeof ms, "%.1f", restored_ms);
         l += " restored=" + std::to_string(restored) + " restored_ms=" + ms;
     }
+    return l + "\n";
+}
+
+/// `SREAD mode=auto|fixed|off initial=N limit=N width=N moves=N win_n=N batch_n=N[ win_best_ms=X][ batch_best_ms=X]
+/// win_reads=N win_tok=N win_ms=X batch_reads=N batch_tok=N batch_ms=X`:
+/// the adaptive short-read prompt router's current cutoff, calibration samples, and per-path read totals.
+inline std::string short_read_line(const basalt::model::ShortReadStats& s) {
+    const char* mode = s.auto_on ? "auto" : (s.limit > 0 ? "fixed" : "off");
+    std::string l = std::string("SREAD mode=") + mode + " initial=" + std::to_string(s.initial) +
+                    " limit=" + std::to_string(s.limit) + " width=" + std::to_string(s.width) +
+                    " moves=" + std::to_string(s.moves) + " win_n=" + std::to_string(s.win_samples) +
+                    " batch_n=" + std::to_string(s.batch_samples);
+    char buf[32];
+    if (s.win_samples > 0) {
+        std::snprintf(buf, sizeof buf, "%.2f", s.win_best_ms);
+        l += std::string(" win_best_ms=") + buf;
+    }
+    if (s.batch_samples > 0) {
+        std::snprintf(buf, sizeof buf, "%.2f", s.batch_best_ms);
+        l += std::string(" batch_best_ms=") + buf;
+    }
+    std::snprintf(buf, sizeof buf, "%.1f", s.win_ms);
+    l += " win_reads=" + std::to_string(s.win_reads) + " win_tok=" + std::to_string(s.win_tokens) + " win_ms=" + buf;
+    std::snprintf(buf, sizeof buf, "%.1f", s.batch_ms);
+    l += " batch_reads=" + std::to_string(s.batch_reads) + " batch_tok=" + std::to_string(s.batch_tokens) +
+         " batch_ms=" + buf;
     return l + "\n";
 }
 

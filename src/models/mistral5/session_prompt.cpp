@@ -158,6 +158,14 @@ int Session::chunk_from() const {
     return read_tuner_.limit(short_read_rows(m_.flags().short_read, m_.experts_off(), kRows));
 }
 
+// Report short-read routing state and per-path read counters for single-card sessions.
+std::optional<model::ShortReadStats> Session::short_read_stats() const {
+    if (m_.tp2()) return std::nullopt;
+    const int initial = short_read_rows(m_.flags().short_read, m_.experts_off(), kRows);
+    const bool auto_on = m_.flags().short_read < 0 && !m_.flags().reproducible && m_.slots() == 1 && m_.experts_off();
+    return read_tuner_.stats(auto_on, initial, kRows);
+}
+
 // The bytes the expert copies a lend closed need to open again, before a read that runs as chunks: the server's idle
 // conversations leave VRAM for them first (pool_yield_read). Otherwise the conversations a burst of requests left
 // beside the card keep its room, and every later prompt reads in windows. 0 while a read holds the copies.
@@ -195,7 +203,7 @@ model::Result Session::prefill_chunk(const model::PrefillRequest& r) {
     constexpr int initial = short_read_rows(-1, true, kRows);
     const bool sample = m_.flags().short_read < 0 && !m_.flags().reproducible && m_.slots() == 1 &&
                         m_.experts_off() && !prompt_->began() && Tuner::nearby(r.n_tokens, initial);
-    const auto start = sample ? Tuner::Clock::now() : Tuner::Clock::time_point{};
+    const auto start = Tuner::Clock::now();
     hist_.resize((size_t) std::min<int64_t>(r.pos, (int64_t) hist_.size()));
     m_.draft_ctx(r.tokens, r.n_tokens, -1, stream_);   // the prompt's tokens the draft vocabulary lacks
     int done = 0;
@@ -257,9 +265,10 @@ model::Result Session::prefill_chunk(const model::PrefillRequest& r) {
     if (done == r.n_tokens) {
         stale_ = false;
         cells_valid_ = r.pos + done;
+        const double ms = std::chrono::duration<double, std::milli>(Tuner::Clock::now() - start).count();
+        read_tuner_.record(done, windows || done <= chunk_from(), ms);
         // A failed buffer reservation forces windows irrespective of length.
         if (sample && !windows) {
-            const double ms = std::chrono::duration<double, std::milli>(Tuner::Clock::now() - start).count();
             if (read_tuner_.observe(initial, kRows, done, done <= chunk_from(), ms))
                 basalt::log::info("basalt mistral5", "auto short-read now %d rows", chunk_from());
         }

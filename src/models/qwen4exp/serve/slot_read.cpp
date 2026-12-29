@@ -239,15 +239,16 @@ int64_t Engine::slot_read(int b, const basalt::model::PrefillRequest& r, std::st
         return ok;
     };
     using Tuner = basalt::model::ShortReadTuner;
-    const bool sample = tune_reads_ && self && !has_mixed_images && !sp.embd_rows &&
-                        Tuner::nearby(r.n_tokens, (int) o.short_read);
-    const auto start = sample ? Tuner::Clock::now() : Tuner::Clock::time_point{};
+    const bool text_read = self && !has_mixed_images && !sp.embd_rows;
+    const bool sample = tune_reads_ && text_read && Tuner::nearby(r.n_tokens, (int) o.short_read);
+    const auto start = text_read ? Tuner::Clock::now() : Tuner::Clock::time_point{};
     const bool ok = slot_read_with_mrope(window, own_table, [&](bool select) {
         if (select) vis_select(b); else vis_unselect();
     }, read_window, read_prompt);
-    if (ok && sample) {
+    if (ok && text_read) {
         const double ms = std::chrono::duration<double, std::milli>(Tuner::Clock::now() - start).count();
-        if (read_tuner_.observe((int) o.short_read, S, r.n_tokens, window, ms))
+        read_tuner_.record(r.n_tokens, window, ms);
+        if (sample && read_tuner_.observe((int) o.short_read, S, r.n_tokens, window, ms))
             basalt::log::info("basalt serve", "auto short-read now %lld rows", (long long) read_limit());
     }
     sp.should_stop = nullptr;

@@ -19,6 +19,7 @@
 #include "basalt/model/prefill_yield.hpp"
 #include "basalt/model/rope_flags.hpp"
 #include "basalt/model/route_flags.hpp"
+#include "basalt/model/short_read.hpp"
 #include "basalt/program/gpu_select.hpp"
 #include "basalt/program/grammar/reply_form.hpp"
 #include "basalt/program/grammar/tool_form.hpp"
@@ -391,6 +392,8 @@ public:
     virtual double window_capture_ms() const { return 0.0; }
     /// Totals for adaptive copies into the devices that run layers, evictions to RAM, and the copy worker.
     virtual core::DecodeHostTiming::AdaptStats decode_adapt_stats() const { return {}; }
+    /// Current adaptive short-read prompt routing state and path counters; nullopt when not supported by this model.
+    virtual std::optional<ShortReadStats> short_read_stats() const { return std::nullopt; }
     virtual int prompt_fold_window() const { return 1; }
     /// With prompt folding on, how many rows before a fresh turn checkpoint already use the same verify windows.
     virtual int64_t prompt_fold_turn_limit() const { return 0; }

@@ -123,6 +123,8 @@ vm.runInNewContext(fs.readFileSync(process.argv.slice(2).find(p => p.endsWith("a
     card: slotCard(input.slot, [], input.reqs, 100, "full", { draft: true, hit: true, cols: "1fr" }),
     gpu: gpuDetail(input.gpu),
     cache: input.conv ? cacheList(input.conv, { state: "generation" }) : "",
+    sread: shortReadList(input.sread, { state: "idle" }),
+    sreadHidden: shortReadList(input.sread, { state: "unloaded" }),
     split: splitCells([["VRAM", "", 0.9, "t0"], ["CPU", "", 0.1, "t2"]], 10),
     empty: splitCells([["VRAM", "", null, "t0"], ["CPU", "", null, "t2"]], 4),
     down: slotsDown(2),
@@ -151,12 +153,12 @@ class MissingFieldsHide(unittest.TestCase):
         self.slot = {**self.svc.slot_table()[0][0], "is_processing": True, "state": "generation", "generated": 10}
         self.gpu = {k: None for k in GPU_KEYS} | {"index": 0, "mem_used": 1, "mem_total": 2, "pcie_gen": 5, "pcie_width": 16}
 
-    def draw(self, slot, gpu, conv=None):
+    def draw(self, slot, gpu, conv=None, sread=None):
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
             f.write(HARNESS)
         self.addCleanup(os.unlink, f.name)
         r = subprocess.run([NODE, f.name, str(ROOT / "serve" / "web" / "app.js")],
-                           input=json.dumps({"slot": slot, "gpu": gpu, "reqs": [], "conv": conv}),
+                           input=json.dumps({"slot": slot, "gpu": gpu, "reqs": [], "conv": conv, "sread": sread}),
                            capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
@@ -171,6 +173,21 @@ class MissingFieldsHide(unittest.TestCase):
         self.assertIn("Traffic in", out["gpu"])
         for gone in ("SM clock", "Memory clock", "Host → GPU", "Experts held", "Throttling"):
             self.assertNotIn(gone, out["gpu"])
+        self.assertEqual(out["sread"], "")
+
+    def test_short_read_panel_draws_when_present_and_hides_when_unloaded(self):
+        sr = {"mode": "auto", "initial": 320, "limit": 560, "width": 16, "moves": 3,
+              "win_n": 4, "batch_n": 4, "win_best_ms": 42.1, "batch_best_ms": 2280.0,
+              "win_reads": 18, "win_tok": 6400, "win_ms": 26120.0,
+              "batch_reads": 12, "batch_tok": 28400, "batch_ms": 11780.0}
+        out = self.draw(self.slot, self.gpu, sread=sr)
+        self.assertIn("Adaptive prompt routing", out["sread"])
+        self.assertIn("320 → 560", out["sread"])
+        self.assertIn("4/4 window", out["sread"])
+        self.assertIn("42.1 ms/win", out["sread"])
+        self.assertIn("18 reads", out["sread"])
+        self.assertIn("12 reads", out["sread"])
+        self.assertEqual(out["sreadHidden"], "")
 
     def test_each_lights_up_when_its_field_arrives(self):
         slot = {**self.slot, "started": 1, "path": "/v1/messages", "prompt_ms": 310.0, "accept_pos": [0.9, 0.5],

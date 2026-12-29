@@ -31,6 +31,25 @@ def conversation_facts(line: str) -> dict:
     return facts
 
 
+def short_read_facts(line: str) -> dict:
+    """The facts of an `SREAD` line (`SREAD mode=auto|fixed|off initial=N limit=N width=N moves=N win_n=N batch_n=N
+    [win_best_ms=X] [batch_best_ms=X] win_reads=N win_tok=N win_ms=X batch_reads=N batch_tok=N batch_ms=X`):
+    adaptive prompt routing cutoff, calibration sample progress, and per-path read totals."""
+    facts = {}
+    for kv in line.split()[1:]:
+        k, _, v = kv.partition("=")
+        if not k or not v:
+            continue
+        if k == "mode":
+            facts[k] = v
+            continue
+        try:
+            facts[k] = float(v) if k.endswith("_ms") else int(v)
+        except ValueError:
+            pass
+    return facts
+
+
 def conversation_config(args: list[str]) -> dict:
     """The tiers the engine was started with, as the page reads them: `cache_mib`/`cache_slots` for the RAM tier and
     `disk_mib` for the disk tier, 0 meaning that tier is off.  An absent flag takes the engine's own default
@@ -116,7 +135,7 @@ def relay_auto_flags(line: str) -> bool:
 
 # First words of the stdout lines the server reads (or knowingly ignores); any other line is the engine talking to
 # its log, such as a device-side trap message.
-PROTOCOL_LINES = (AUTO_FLAGS, "INFO ", "CONV ", "READY", "T ", "P ", "PP ", "PL ", "PT ", "RESUME ", "REUSED ", "DONE", "ERR",
+PROTOCOL_LINES = (AUTO_FLAGS, "INFO ", "CONV ", "SREAD ", "READY", "T ", "P ", "PP ", "PL ", "PT ", "RESUME ", "REUSED ", "DONE", "ERR",
                    "PROMPT ", "PMATCH ", "PHEAD ", "BADM ", "BWAIT ", "WAIT ", "BT ", "BP ", "BDONE ", "YIELDED ", "VRAM ", "TRACE ", "CACHE ", "ENC ", "VIDEO ") + CONSOLE_LINES
 
 

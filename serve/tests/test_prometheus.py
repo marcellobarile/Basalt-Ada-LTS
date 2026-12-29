@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from serve.engine.mock import MockEngine  # noqa: E402
-from serve.engine.process_lines import conversation_facts  # noqa: E402
+from serve.engine.process_lines import conversation_facts, short_read_facts  # noqa: E402
 from serve.frontend import ChatTemplate  # noqa: E402
 from serve.handler import serve  # noqa: E402
 from serve.prometheus import CONTENT_TYPE, Histogram, PromStats, render_prometheus, wants_prometheus  # noqa: E402
@@ -187,6 +187,31 @@ class UnitPrometheus(unittest.TestCase):
         self.assertNotIn("decode_gap", render_prometheus([(m, p)]))
         m["gaps"] = None
         self.assertNotIn("engine_decode", render_prometheus([(m, p)]))
+
+    def test_the_short_read_metrics(self):
+        p = PromStats().snapshot()
+        sr = short_read_facts(
+            "SREAD mode=auto initial=320 limit=560 width=16 moves=3 win_n=4 batch_n=3 "
+            "win_best_ms=42.50 batch_best_ms=2150.00 win_reads=10 win_tok=3200 win_ms=8500.0 "
+            "batch_reads=5 batch_tok=12000 batch_ms=4000.0"
+        )
+        m = {"engine": {"model": "M", "max_context": 4096}, "live": {"state": "idle"}, "totals": {},
+             "short_read": sr}
+        text = render_prometheus([(m, p)])
+        assert_valid_prometheus(self, text)
+        self.assertIn('basalt_short_read_limit_tokens{model_name="M"} 560', text)
+        self.assertIn('basalt_short_read_initial_tokens{model_name="M"} 320', text)
+        self.assertIn('basalt_short_read_moves_total{model_name="M"} 3', text)
+        self.assertIn('basalt_short_read_samples{model_name="M",path="window"} 4', text)
+        self.assertIn('basalt_short_read_samples{model_name="M",path="batch"} 3', text)
+        self.assertIn('basalt_short_read_best_ms{model_name="M",path="window"} 42.5', text)
+        self.assertIn('basalt_short_read_best_ms{model_name="M",path="batch"} 2150', text)
+        self.assertIn('basalt_short_read_reads_total{model_name="M",path="window"} 10', text)
+        self.assertIn('basalt_short_read_tokens_total{model_name="M",path="batch"} 12000', text)
+        self.assertIn('basalt_short_read_seconds_total{model_name="M",path="window"} 8.5', text)
+        self.assertIn('basalt_short_read_seconds_total{model_name="M",path="batch"} 4', text)
+        m["short_read"] = None
+        self.assertNotIn("basalt_short_read", render_prometheus([(m, p)]))
 
     def test_large_counters_keep_subsecond_precision(self):
         stats = PromStats()

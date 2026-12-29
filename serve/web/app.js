@@ -3,7 +3,7 @@
    stop() when it is hidden; everything that runs on its own (the log stream, the animation frames, the saver) lives between the two. */
 (globalThis.BTViews ??= {}).console = (() => {
 const { $, clamp, num, fmt, clock, gib, esc, html, text, title, tick, storeGet, storeSet, tail, stats, nice, lines, poly, area, baseLine, spark, miniChart, hoverChart, big, dur, cached, usd, heatAt, heatTop } = BTConsoleKit;
-const { link, bar, kv, drawSlots, ctxHistory, lastList, cacheList, drawReq } = BTConsolePanes;
+const { link, bar, kv, drawSlots, ctxHistory, lastList, cacheList, shortReadList, drawReq } = BTConsolePanes;
 const apiKey = () => BTLock.key();
 let M = null;          // the last combined state snapshot
 let active = false;    // shown: the only time anything here draws or runs
@@ -111,7 +111,17 @@ function drawHero(live, hist, reqs, best, slots, total) {
   const rp = reqs.find(realRead), lastPre = rp ? readRate(rp) : null;
   const livePre = reading && num(live.prefill_tok_s_mean) && live.prefill_tok_s_mean > 0;
   const pre = livePre ? live.prefill_tok_s_mean : lastPre;
-  html($("#pre-k"), `${esc(BTI18N.t('hero.prefill'))}${!livePre && lastPre != null ? `<span>${rp === reqs[0] ? esc(BTI18N.t('hero.prefillLastRequest')) : esc(BTI18N.t('hero.lastRead'))}</span>` : ""}`);
+  const sr = M && M.short_read;
+  let srBadge = "";
+  if (sr && sr.mode) {
+    const modeKey = sr.mode === "auto" ? 'shortRead.modeAuto' : sr.mode === "fixed" ? 'shortRead.modeFixed' : 'shortRead.modeOff';
+    const modeLabel = BTI18N.t(modeKey);
+    const moved = sr.mode === "auto" && num(sr.initial) && num(sr.limit) && sr.limit !== sr.initial;
+    const label = sr.mode === "off" ? modeLabel : moved ? `${modeLabel} · ${fmt(sr.initial)} → ${fmt(sr.limit)}` : `${modeLabel} · ${fmt(sr.limit)}`;
+    const tip = BTI18N.t('shortRead.badgeTip', { mode: modeLabel, limit: fmt(sr.limit || 0), initial: fmt(sr.initial || 0), moves: fmt(sr.moves || 0) });
+    srBadge = `<span class="sr-pill${moved ? " moved" : sr.mode === "auto" ? " auto" : ""}" title="${esc(tip)}">${esc(label)}</span>`;
+  }
+  html($("#pre-k"), `${esc(BTI18N.t('hero.prefill'))}${!livePre && lastPre != null ? `<span>${rp === reqs[0] ? esc(BTI18N.t('hero.prefillLastRequest')) : esc(BTI18N.t('hero.lastRead'))}</span>` : ""}${srBadge}`);
   fig($("#pre-v"), num(pre) ? fmt(pre) : null, "tok/s");
   $("#pre-v").classList.toggle("idle", !livePre);
   $("#pre-v").style.color = livePre ? "var(--cobalt)" : "";
@@ -493,9 +503,9 @@ function sessionList(t) {
       + kv(esc(BTI18N.t('requests.averageRead')), n.prompt_ms > 0 ? `${fmt((n.prompt - n.reused) / (n.prompt_ms / 1000))} <span class="u">tok/s</span>` : "-")
       + kv(esc(BTI18N.t('requests.countingSince')), esc(since)) : kv(esc(BTI18N.t('requests.requestsServed')), "-")) + `</dl>`;
 }
-// Stats: the tokens of the recent requests, the last request with the best since the server started, and the totals
+// Stats: the tokens of the recent requests, adaptive prompt routing, the last request with the best since the server started, and the totals
 function drawStats(live, reqs) {
-  html($("#p-stats"), `<div class="stats-tab"><div class="rq-side chart">${ctxHistory(reqs)}</div><div class="rq-side fixed">${lastList(reqs, M.best || {})}${cacheList(M.conversation, live)}</div>`
+  html($("#p-stats"), `<div class="stats-tab"><div class="rq-side chart">${ctxHistory(reqs)}${shortReadList(M.short_read, live)}</div><div class="rq-side fixed">${lastList(reqs, M.best || {})}${cacheList(M.conversation, live)}</div>`
     + `<div class="rq-side fixed">${sessionList(M.totals)}</div></div>`);
 }
 

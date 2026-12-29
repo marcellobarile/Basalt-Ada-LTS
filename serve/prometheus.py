@@ -482,6 +482,41 @@ def render_prometheus(entries: list[tuple[dict, dict]]) -> str:
                   "Tokens from the windows counted in basalt_engine_decode_busy_seconds_total.",
                   ml, int(gaps.get("decode_tokens") or 0))
 
+        sr = m.get("short_read")
+        if isinstance(sr, dict) and sr:
+            if sr.get("limit") is not None:
+                b.add("basalt_short_read_limit_tokens", "gauge",
+                      "Current token cutoff at or below which text prompts use decode windows.", ml, int(sr["limit"]))
+            if sr.get("initial") is not None:
+                b.add("basalt_short_read_initial_tokens", "gauge",
+                      "Initial token cutoff for short-read prompt routing at startup.", ml, int(sr["initial"]))
+            if sr.get("moves") is not None:
+                b.add("basalt_short_read_moves_total", "counter",
+                      "Times the adaptive short-read cutoff moved since the engine started.", ml, int(sr["moves"]))
+            for path, key in (("window", "win_n"), ("batch", "batch_n")):
+                if sr.get(key) is not None:
+                    b.add("basalt_short_read_samples", "gauge",
+                          "Calibration samples currently held in the short-read tuner ring buffer by path.",
+                          ml + [("path", path)], int(sr[key]))
+            for path, key in (("window", "win_best_ms"), ("batch", "batch_best_ms")):
+                if sr.get(key) is not None:
+                    b.add("basalt_short_read_best_ms", "gauge",
+                          "Best measured calibration timing in milliseconds by path (per decode window, or per nearby batch).",
+                          ml + [("path", path)], float(sr[key]))
+            for path, pref in (("window", "win"), ("batch", "batch")):
+                if sr.get(pref + "_reads") is not None:
+                    b.add("basalt_short_read_reads_total", "counter",
+                          "Completed text prompt reads routed by short-read path since the engine started.",
+                          ml + [("path", path)], int(sr[pref + "_reads"]))
+                if sr.get(pref + "_tok") is not None:
+                    b.add("basalt_short_read_tokens_total", "counter",
+                          "Prompt tokens read by short-read path since the engine started.",
+                          ml + [("path", path)], int(sr[pref + "_tok"]))
+                if sr.get(pref + "_ms") is not None:
+                    b.add("basalt_short_read_seconds_total", "counter",
+                          "Time spent reading text prompts in seconds by short-read path since the engine started.",
+                          ml + [("path", path)], float(sr[pref + "_ms"]) / 1000.0)
+
         # ---- Per-model GPU memory breakdown and expert slots ----
         hw = m.get("hardware") or {}
         hw_static_gpus = (m.get("hardware_static") or {}).get("gpus") or []

@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 from serve.engine.mock import MockEngine
-from serve.engine.process import ProcessEngine, conversation_facts
+from serve.engine.process import ProcessEngine, conversation_facts, short_read_facts
 from serve.frontend import ChatTemplate
 from serve.handler import serve
 from serve.service import Service
@@ -25,6 +25,35 @@ TEMPLATE = ROOT / "serve" / "chat_template.jinja"
 # the protocol lines as the engine prints them (src/program/serve, tests/program/protocol_lines_test.cpp)
 PARK = "CONV parked=6 bytes=13314398618 evictions=3"
 RESTORE = "CONV parked=5 bytes=12000000000 evictions=1 restored=187342 restored_ms=912.3"
+
+
+class ShortReadLine(unittest.TestCase):
+    def test_parses_auto_line_with_best_timings_and_totals(self):
+        line = ("SREAD mode=auto initial=320 limit=560 width=16 moves=3 win_n=4 batch_n=4 "
+                "win_best_ms=42.15 batch_best_ms=2280.50 win_reads=18 win_tok=6400 win_ms=26120.4 "
+                "batch_reads=12 batch_tok=28400 batch_ms=11780.2")
+        self.assertEqual(short_read_facts(line), {
+            "mode": "auto", "initial": 320, "limit": 560, "width": 16, "moves": 3,
+            "win_n": 4, "batch_n": 4, "win_best_ms": 42.15, "batch_best_ms": 2280.5,
+            "win_reads": 18, "win_tok": 6400, "win_ms": 26120.4,
+            "batch_reads": 12, "batch_tok": 28400, "batch_ms": 11780.2,
+        })
+
+    def test_parses_startup_line_without_best_timings(self):
+        line = ("SREAD mode=auto initial=32 limit=32 width=8 moves=0 win_n=0 batch_n=0 "
+                "win_reads=0 win_tok=0 win_ms=0.0 batch_reads=0 batch_tok=0 batch_ms=0.0")
+        facts = short_read_facts(line)
+        self.assertEqual(facts["mode"], "auto")
+        self.assertEqual(facts["limit"], 32)
+        self.assertNotIn("win_best_ms", facts)
+        self.assertNotIn("batch_best_ms", facts)
+
+    def test_metrics_carries_short_read_and_mock_has_none(self):
+        engine = MockEngine(ByteTokenizer(), "Hi.")
+        svc = Service(engine, ByteTokenizer(), ChatTemplate.from_file(TEMPLATE))
+        self.assertIsNone(svc.metrics()["short_read"])
+        engine.short_read = {"mode": "auto", "initial": 320, "limit": 560, "moves": 2}
+        self.assertEqual(svc.metrics()["short_read"], {"mode": "auto", "initial": 320, "limit": 560, "moves": 2})
 
 
 class ConvLine(unittest.TestCase):
@@ -52,12 +81,15 @@ class ConvLine(unittest.TestCase):
 FAKE = r'''
 import sys, time
 print("INFO engine=fake context=4096", flush=True)
+print("SREAD mode=auto initial=320 limit=320 width=16 moves=0 win_n=0 batch_n=0 win_reads=0 win_tok=0 win_ms=0.0 batch_reads=0 batch_tok=0 batch_ms=0.0", flush=True)
 print("READY 4096 stop", flush=True)
 for raw in sys.stdin:
     if raw.startswith("PARK2"):
         print("CONV parked=5 bytes=12000000000 evictions=1 restored=187342 restored_ms=912.3", flush=True)
     elif raw.startswith("PARK"):
         print(sys.argv[-1], flush=True)
+    elif raw.startswith("SREAD2"):
+        print("SREAD mode=auto initial=320 limit=560 width=16 moves=2 win_n=4 batch_n=4 win_best_ms=41.50 batch_best_ms=2210.00 win_reads=6 win_tok=2400 win_ms=6200.0 batch_reads=4 batch_tok=8000 batch_ms=3400.0", flush=True)
     elif raw.startswith("QUIT"):
         break
 '''
@@ -136,7 +168,30 @@ class Lifetime(unittest.TestCase):
         self.park(engine)
         self.wait(engine, {"parked": 6, "bytes": 13314398618, "evictions": 3})
         self.assertTrue(engine.lines.empty())
-        self.assertNotIn("CONV", Path(engine.log.name).read_text(encoding="utf-8"))
+        log_text = Path(engine.log.name).read_text(encoding="utf-8")
+        self.assertNotIn("CONV", log_text)
+        self.assertNotIn("SREAD", log_text)
+
+    def test_sread_line_populates_short_read_and_unloading_clears_it(self):
+        engine = self.start(log=True)
+        for _ in range(100):
+            if engine.short_read and engine.short_read.get("limit") == 320:
+                break
+            time.sleep(0.02)
+        self.assertEqual(engine.short_read["mode"], "auto")
+        self.assertEqual(engine.short_read["limit"], 320)
+        engine.proc.stdin.write("SREAD2\n")
+        engine.proc.stdin.flush()
+        for _ in range(100):
+            if engine.short_read and engine.short_read.get("limit") == 560:
+                break
+            time.sleep(0.02)
+        self.assertEqual(engine.short_read["limit"], 560)
+        self.assertEqual(engine.short_read["moves"], 2)
+        self.assertAlmostEqual(engine.short_read["win_best_ms"], 41.5)
+        self.assertTrue(engine.lines.empty())
+        engine.unload()
+        self.assertIsNone(engine.short_read)
 
     def test_metrics_carries_them_and_a_mock_engine_has_none(self):
         engine = MockEngine(ByteTokenizer(), "Hi.")

@@ -164,6 +164,9 @@ public:
     int init_before_input();
     int init_after_input();
     int64_t read_limit() const { return tune_reads_ ? read_tuner_.limit((int) o.short_read) : o.short_read; }
+    basalt::model::ShortReadStats short_read_stats() const {
+        return read_tuner_.stats(tune_reads_, (int) o.short_read, S);
+    }
     /// The experts every card's cache and tier hold now: the engine's expert slots.
     int64_t gpu_slots() const;
     std::string peer_slots_sent;
