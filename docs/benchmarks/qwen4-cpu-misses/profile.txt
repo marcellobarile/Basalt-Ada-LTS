@@ -1,0 +1,80 @@
+Baseline host profiling counters (temporary instrumentation, earlier session)
+
+PROF CpuWarm: starts=71526 ready=71525 (100.0%) avg_bytes=10.90 MB/gap layers_checked=71525 pred=257714 hit=84481 (prec=32.8%) top1_hit=25751 (36.0%) actual_cpu_distinct=429259 (recall=19.7%)
+PROF Pool (n=68961 decode batches, p_threads=16):
+  avg us: prep=2.23 idle_stop=0.60 drain=230.07 wait_done=21.22 | wake(first/med/max)=0.36/1.00/2.67 | tail(max-med)=21.52
+  cores: P-tasks=8103674 (gu=15.74 down=7.52 wait=0.09 us/task) | E-tasks=4572293 (gu=26.18 down=11.44 wait=0.11 us/task) | host-tasks=552944
+  straggler (last finisher): P=2529 (3.7%) E=63870 (92.6%) host=2562 (3.7%)
+  pool m= 1  (n= 6669): prep=0.7 istop=0.3 drain=43.0 wdone=2.5 tail=2.5 wake_max=2.1 us
+  pool m= 2  (n= 7260): prep=1.1 istop=0.5 drain=73.7 wdone=5.7 tail=5.8 wake_max=2.3 us
+  pool m= 3  (n= 7537): prep=1.5 istop=0.5 drain=106.4 wdone=9.3 tail=9.5 wake_max=2.6 us
+  pool m= 4  (n= 7219): prep=1.9 istop=0.6 drain=140.2 wdone=13.7 tail=13.5 wake_max=2.7 us
+  pool m= 5  (n= 6725): prep=2.1 istop=0.7 drain=176.2 wdone=15.9 tail=16.3 wake_max=2.7 us
+  pool m= 6  (n= 6059): prep=2.4 istop=0.6 drain=211.2 wdone=19.1 tail=19.4 wake_max=2.9 us
+  pool m= 7  (n= 5062): prep=2.6 istop=0.8 drain=248.3 wdone=23.4 tail=23.8 wake_max=2.7 us
+  pool m= 8  (n= 4405): prep=2.8 istop=0.6 drain=286.6 wdone=27.9 tail=28.7 wake_max=2.8 us
+  pool m= 9  (n= 3763): prep=3.0 istop=0.6 drain=322.8 wdone=29.7 tail=30.5 wake_max=2.8 us
+  pool m=10  (n= 3055): prep=3.1 istop=0.6 drain=363.5 wdone=37.3 tail=38.0 wake_max=2.9 us
+  pool m=11  (n= 2502): prep=3.3 istop=0.6 drain=400.8 wdone=37.5 tail=38.9 wake_max=2.9 us
+  pool m=12  (n= 2035): prep=3.5 istop=0.6 drain=438.6 wdone=40.9 tail=41.1 wake_max=3.3 us
+  pool m=13  (n= 1530): prep=3.6 istop=0.8 drain=472.2 wdone=41.4 tail=42.5 wake_max=3.0 us
+  pool m=14  (n= 1168): prep=3.6 istop=0.8 drain=509.9 wdone=41.2 tail=41.7 wake_max=3.3 us
+  pool m=15+ (n= 3972): prep=4.0 istop=0.7 drain=682.1 wdone=64.9 tail=64.6 wake_max=3.0 us
+PROF Dispatch (by distinct CPU experts njobs):
+  m= 0 : n=  4159 avg_entries=0.00 | plan=0.5 actq=0.0 jobs=0.1 run=0.0 tot=0.6 us (0.0 GB/s)
+  m= 1 : n=  6669 avg_entries=1.17 | plan=2.1 actq=1.6 jobs=0.3 run=49.0 tot=53.1 us (66.2 GB/s)
+  m= 2 : n=  7260 avg_entries=2.35 | plan=2.4 actq=2.7 jobs=0.4 run=83.6 tot=89.0 us (77.6 GB/s)
+  m= 3 : n=  7537 avg_entries=3.49 | plan=2.6 actq=3.7 jobs=0.4 run=120.4 tot=127.2 us (80.8 GB/s)
+  m= 4 : n=  7219 avg_entries=4.65 | plan=2.8 actq=4.6 jobs=0.5 run=159.4 tot=167.4 us (81.4 GB/s)
+  m= 5 : n=  6725 avg_entries=5.76 | plan=2.9 actq=5.2 jobs=0.5 run=197.9 tot=206.5 us (81.9 GB/s)
+  m= 6 : n=  6059 avg_entries=6.92 | plan=3.0 actq=5.9 jobs=0.6 run=236.6 tot=246.1 us (82.3 GB/s)
+  m= 7 : n=  5062 avg_entries=8.05 | plan=3.1 actq=6.1 jobs=0.6 run=278.4 tot=288.3 us (81.6 GB/s)
+  m= 8 : n=  4405 avg_entries=9.21 | plan=3.1 actq=6.4 jobs=0.7 run=321.2 tot=331.5 us (80.8 GB/s)
+  m= 9 : n=  3763 avg_entries=10.43 | plan=3.1 actq=6.5 jobs=0.7 run=359.5 tot=369.9 us (81.2 GB/s)
+  m=10 : n=  3055 avg_entries=11.68 | plan=3.2 actq=6.8 jobs=0.8 run=408.0 tot=418.9 us (79.5 GB/s)
+  m=11 : n=  2502 avg_entries=12.95 | plan=3.3 actq=7.1 jobs=0.8 run=445.9 tot=457.1 us (80.0 GB/s)
+  m=12 : n=  2035 avg_entries=14.37 | plan=3.4 actq=7.5 jobs=0.8 run=487.3 tot=499.0 us (79.9 GB/s)
+  m=13 : n=  1530 avg_entries=15.73 | plan=3.5 actq=7.6 jobs=0.9 run=521.8 tot=533.8 us (80.8 GB/s)
+  m=14 : n=  1168 avg_entries=17.25 | plan=3.7 actq=7.7 jobs=0.9 run=559.4 tot=571.7 us (81.2 GB/s)
+  m=15+: n=  3972 avg_entries=24.65 | plan=4.1 actq=8.2 jobs=1.0 run=756.2 tot=769.5 us (64.4 GB/s)
+PROF Dispatch per layer (avg distinct misses, avg run us, % >=7 misses):
+  L00: miss=7.73 ent=8.24 run=432.9 us >=7:56.3%
+  L01: miss=6.97 ent=7.87 run=355.8 us >=7:48.8%
+  L02: miss=6.87 ent=7.86 run=318.5 us >=7:46.8%
+  L03: miss=5.90 ent=6.63 run=252.0 us >=7:39.7%
+  L04: miss=6.14 ent=6.92 run=260.0 us >=7:38.1%
+  L05: miss=5.82 ent=7.15 run=244.4 us >=7:36.5%
+  L06: miss=6.35 ent=7.28 run=266.4 us >=7:45.5%
+  L07: miss=6.03 ent=6.90 run=240.6 us >=7:40.2%
+  L08: miss=5.77 ent=6.83 run=219.6 us >=7:38.0%
+  L09: miss=5.60 ent=7.01 run=219.6 us >=7:31.9%
+  L10: miss=4.89 ent=5.85 run=193.2 us >=7:26.9%
+  L11: miss=5.05 ent=6.21 run=194.5 us >=7:26.4%
+  L12: miss=4.83 ent=6.06 run=191.5 us >=7:23.0%
+  L13: miss=4.95 ent=6.32 run=188.5 us >=7:23.9%
+  L14: miss=7.63 ent=8.71 run=314.0 us >=7:52.1%
+  L15: miss=5.54 ent=6.67 run=229.1 us >=7:35.1%
+  L16: miss=5.52 ent=6.67 run=218.6 us >=7:33.9%
+  L17: miss=5.61 ent=6.73 run=220.6 us >=7:33.6%
+  L18: miss=7.59 ent=8.92 run=306.6 us >=7:52.8%
+  L19: miss=4.36 ent=5.33 run=182.3 us >=7:24.0%
+  L20: miss=5.18 ent=6.37 run=198.9 us >=7:30.5%
+  L21: miss=5.63 ent=6.95 run=215.4 us >=7:33.6%
+  L22: miss=6.13 ent=7.54 run=243.4 us >=7:37.8%
+  L23: miss=5.27 ent=6.62 run=197.8 us >=7:29.4%
+  L24: miss=5.30 ent=6.64 run=209.2 us >=7:33.3%
+  L25: miss=7.20 ent=8.82 run=277.9 us >=7:46.8%
+  L26: miss=6.56 ent=7.87 run=260.4 us >=7:42.7%
+  L27: miss=6.83 ent=8.17 run=270.6 us >=7:44.6%
+  L28: miss=6.77 ent=8.14 run=261.4 us >=7:45.1%
+  L29: miss=6.63 ent=7.92 run=249.5 us >=7:43.3%
+  L30: miss=5.73 ent=6.92 run=216.3 us >=7:32.6%
+  L31: miss=5.66 ent=7.03 run=215.8 us >=7:35.6%
+  L32: miss=5.85 ent=7.15 run=221.3 us >=7:38.1%
+  L33: miss=5.95 ent=7.41 run=225.4 us >=7:38.0%
+  L34: miss=5.68 ent=7.08 run=215.2 us >=7:33.6%
+  L35: miss=5.97 ent=7.32 run=227.8 us >=7:35.6%
+  L36: miss=5.79 ent=7.13 run=225.2 us >=7:31.0%
+  L37: miss=5.39 ent=6.65 run=207.1 us >=7:30.7%
+  L38: miss=6.25 ent=7.39 run=244.7 us >=7:37.4%
+  L39: miss=7.19 ent=8.06 run=274.5 us >=7:50.8%

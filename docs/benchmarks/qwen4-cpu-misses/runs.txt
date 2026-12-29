@@ -1,0 +1,837 @@
+== A1 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 389 MiB
+6DECCD1BCBA2684577F400229F738D058C887BEA94349E9493A76B7FAE41E644
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 125 |     60.2 |      2.50 |
+| tg struct | 281 |     92.8 |      6.85 |
+| tg prose  | 121 |     47.8 |      1.83 |
+  run 1 conv    125.2 tok/s, 993 tokens
+  run 1 struct  281.0 tok/s, 7230 tokens
+  run 1 prose   120.9 tok/s, 1177 tokens
+basalt generate: adaptive tier: at most 46 swaps a round (24.0 GB/s link)
+basalt generate: profile data/profiles/qwen4exp-40x256.prof: 10240 ranked pairs, built for 10240 slots
+basalt generate: expert cache 2374 slots, 7.17 GiB of VRAM; policy is PROFILE, ranked by routing frequency, no eviction.
+basalt: expert pool: 23 active workers (measured 15: 17.517 ms/GB, 23: 14.392 ms/GB)
+basalt decode timing: 397 windows, slot 0, avg T 3.50, 2.50 tokens/window, 19.97 ms/window: shared verify 17.88
+basalt decode host: ms/window: shared graph launch 0.036, shared verify host 0.277, emit 0.009; shared adapt thread 0.180; shared swaps copied 32991.8 MiB in, 13467.1 MiB out
+basalt serve: prompt 38 tokens = 0 reused + 38 read in 200 ms (189.8 tok/s), net read in 200 ms (189.9 tok/s), 993 generated in 7930 ms (125.2 tok/s), drafts accepted 598 of 993, 1 checkpoints
+basalt serve: decode expert cache hit rate: 77.2% (343393 hits / 444800 lookups)
+basalt serve: elastic KV: 8088 cells backed (+82 MiB), the expert cache 2374 -> 2316 slots, in 14.3 ms
+basalt decode timing: 983 windows, slot 0, avg T 7.85, 7.36 tokens/window, 26.18 ms/window: shared verify 24.56
+basalt decode host: ms/window: shared graph launch 0.028, shared verify host 0.129, emit 0.010; shared adapt thread 0.087; shared swaps copied 37768.5 MiB in, 15029.4 MiB out
+basalt serve: prompt 98 tokens = 0 reused + 98 read in 319 ms (307.3 tok/s), net read in 311 ms (315.3 tok/s), 7230 generated in 25732 ms (281.0 tok/s), drafts accepted 6249 of 6733, 1 checkpoints
+basalt serve: decode expert cache hit rate: 87.2% (2152127 hits / 2469120 lookups)
+basalt serve: elastic KV: 8088 -> 4096 cells backed, the expert cache 2316 -> 2316 slots, in 3.0 ms
+basalt decode timing: 629 windows, slot 0, avg T 2.83, 1.87 tokens/window, 15.47 ms/window: shared verify 13.77
+basalt decode host: ms/window: shared graph launch 0.036, shared verify host 0.226, emit 0.009; shared adapt thread 0.108; shared swaps copied 32465.8 MiB in, 13293.8 MiB out
+basalt serve: prompt 19 tokens = 0 reused + 19 read in 113 ms (168.5 tok/s), net read in 79 ms (240.2 tok/s), 1177 generated in 9732 ms (120.9 tok/s), drafts accepted 550 of 1150, 1 checkpoints
+basalt serve: decode expert cache hit rate: 86.8% (494300 hits / 569280 lookups)
+
+== B1 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 387 MiB
+49416D79F9D2684F47265AB453ABA4EA042760ACD07C9E08E8918061E001A1E7
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 127 |     58.2 |      2.49 |
+| tg struct | 288 |     93.1 |      6.85 |
+| tg prose  | 127 |     50.8 |      1.98 |
+  run 1 conv    126.8 tok/s, 1030 tokens
+  run 1 struct  287.7 tok/s, 7230 tokens
+  run 1 prose   127.2 tok/s, 1137 tokens
+basalt generate: adaptive tier: at most 46 swaps a round (24.0 GB/s link)
+basalt generate: profile data/profiles/qwen4exp-40x256.prof: 10240 ranked pairs, built for 10240 slots
+basalt generate: expert cache 2375 slots, 7.18 GiB of VRAM; policy is PROFILE, ranked by routing frequency, no eviction.
+basalt: expert pool: 23 active workers (measured 15: 17.023 ms/GB, 23: 14.713 ms/GB)
+basalt decode timing: 421 windows, slot 0, avg T 3.49, 2.45 tokens/window, 19.29 ms/window: shared verify 17.16
+basalt decode host: ms/window: shared graph launch 0.029, shared verify host 0.326, emit 0.009; shared adapt thread 0.178; shared swaps copied 32546.2 MiB in, 13584.7 MiB out
+basalt serve: prompt 38 tokens = 0 reused + 38 read in 223 ms (170.4 tok/s), net read in 223 ms (170.4 tok/s), 1030 generated in 8122 ms (126.8 tok/s), drafts accepted 611 of 1050, 1 checkpoints
+basalt serve: decode expert cache hit rate: 78.7% (370246 hits / 470720 lookups)
+basalt serve: elastic KV: 8088 cells backed (+82 MiB), the expert cache 2375 -> 2314 slots, in 15.0 ms
+basalt decode timing: 981 windows, slot 0, avg T 7.85, 7.37 tokens/window, 25.62 ms/window: shared verify 24.01
+basalt decode host: ms/window: shared graph launch 0.027, shared verify host 0.143, emit 0.009; shared adapt thread 0.089; shared swaps copied 37610.7 MiB in, 14036.3 MiB out
+basalt serve: prompt 98 tokens = 0 reused + 98 read in 321 ms (305.3 tok/s), net read in 312 ms (313.7 tok/s), 7230 generated in 25132 ms (287.7 tok/s), drafts accepted 6251 of 6716, 1 checkpoints
+basalt serve: decode expert cache hit rate: 87.3% (2149016 hits / 2463040 lookups)
+basalt serve: elastic KV: 8088 -> 4096 cells backed, the expert cache 2314 -> 2314 slots, in 3.0 ms
+basalt decode timing: 568 windows, slot 0, avg T 2.98, 2.00 tokens/window, 15.73 ms/window: shared verify 14.05
+basalt decode host: ms/window: shared graph launch 0.029, shared verify host 0.281, emit 0.009; shared adapt thread 0.114; shared swaps copied 28951.3 MiB in, 11592.3 MiB out
+basalt serve: prompt 19 tokens = 0 reused + 19 read in 131 ms (145.5 tok/s), net read in 93 ms (203.7 tok/s), 1137 generated in 8935 ms (127.2 tok/s), drafts accepted 571 of 1124, 1 checkpoints
+basalt serve: decode expert cache hit rate: 86.8% (470061 hits / 541440 lookups)
+
+== B2 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 387 MiB
+49416D79F9D2684F47265AB453ABA4EA042760ACD07C9E08E8918061E001A1E7
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 128 |     58.2 |      2.49 |
+| tg struct | 284 |     92.7 |      6.85 |
+| tg prose  | 128 |     50.8 |      1.88 |
+  run 1 conv    127.5 tok/s, 1030 tokens
+  run 1 struct  284.0 tok/s, 7230 tokens
+  run 1 prose   127.7 tok/s, 1200 tokens
+basalt generate: adaptive tier: at most 46 swaps a round (24.0 GB/s link)
+basalt generate: profile data/profiles/qwen4exp-40x256.prof: 10240 ranked pairs, built for 10240 slots
+basalt generate: expert cache 2375 slots, 7.18 GiB of VRAM; policy is PROFILE, ranked by routing frequency, no eviction.
+basalt: expert pool: 23 active workers (measured 15: 17.267 ms/GB, 23: 14.630 ms/GB)
+basalt decode timing: 421 windows, slot 0, avg T 3.49, 2.45 tokens/window, 19.19 ms/window: shared verify 17.06
+basalt decode host: ms/window: shared graph launch 0.031, shared verify host 0.331, emit 0.009; shared adapt thread 0.187; shared swaps copied 32546.2 MiB in, 13584.7 MiB out
+basalt serve: prompt 38 tokens = 0 reused + 38 read in 194 ms (196.1 tok/s), net read in 194 ms (196.2 tok/s), 1030 generated in 8078 ms (127.5 tok/s), drafts accepted 611 of 1050, 1 checkpoints
+basalt serve: decode expert cache hit rate: 78.7% (370246 hits / 470720 lookups)
+basalt serve: elastic KV: 8088 cells backed (+82 MiB), the expert cache 2375 -> 2316 slots, in 14.7 ms
+basalt decode timing: 984 windows, slot 0, avg T 7.85, 7.35 tokens/window, 25.87 ms/window: shared verify 24.25
+basalt decode host: ms/window: shared graph launch 0.028, shared verify host 0.147, emit 0.009; shared adapt thread 0.093; shared swaps copied 38040.8 MiB in, 14020.9 MiB out
+basalt serve: prompt 98 tokens = 0 reused + 98 read in 329 ms (298.2 tok/s), net read in 319 ms (307.0 tok/s), 7230 generated in 25455 ms (284.0 tok/s), drafts accepted 6248 of 6740, 1 checkpoints
+basalt serve: decode expert cache hit rate: 87.0% (2150259 hits / 2471680 lookups)
+basalt serve: elastic KV: 8088 -> 4096 cells backed, the expert cache 2316 -> 2316 slots, in 3.2 ms
+basalt decode timing: 614 windows, slot 0, avg T 2.88, 1.95 tokens/window, 15.30 ms/window: shared verify 13.68
+basalt decode host: ms/window: shared graph launch 0.030, shared verify host 0.270, emit 0.009; shared adapt thread 0.111; shared swaps copied 30040.3 MiB in, 11790.3 MiB out
+basalt serve: prompt 19 tokens = 0 reused + 19 read in 117 ms (162.1 tok/s), net read in 80 ms (236.1 tok/s), 1200 generated in 9394 ms (127.7 tok/s), drafts accepted 586 of 1153, 1 checkpoints
+basalt serve: decode expert cache hit rate: 87.5% (494838 hits / 565440 lookups)
+
+== A2 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 387 MiB
+6DECCD1BCBA2684577F400229F738D058C887BEA94349E9493A76B7FAE41E644
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 126 |     58.2 |      2.49 |
+| tg struct | 272 |     91.6 |      6.84 |
+| tg prose  | 130 |     52.7 |      1.90 |
+  run 1 conv    125.7 tok/s, 1030 tokens
+  run 1 struct  272.0 tok/s, 7230 tokens
+  run 1 prose   129.6 tok/s, 1200 tokens
+basalt generate: adaptive tier: at most 46 swaps a round (24.0 GB/s link)
+basalt generate: profile data/profiles/qwen4exp-40x256.prof: 10240 ranked pairs, built for 10240 slots
+basalt generate: expert cache 2375 slots, 7.18 GiB of VRAM; policy is PROFILE, ranked by routing frequency, no eviction.
+basalt: expert pool: 23 active workers (measured 15: 17.744 ms/GB, 23: 14.894 ms/GB)
+basalt decode timing: 421 windows, slot 0, avg T 3.49, 2.45 tokens/window, 19.47 ms/window: shared verify 17.34
+basalt decode host: ms/window: shared graph launch 0.033, shared verify host 0.301, emit 0.009; shared adapt thread 0.180; shared swaps copied 32546.2 MiB in, 13584.7 MiB out
+basalt serve: prompt 38 tokens = 0 reused + 38 read in 204 ms (186.5 tok/s), net read in 204 ms (186.6 tok/s), 1030 generated in 8196 ms (125.7 tok/s), drafts accepted 611 of 1050, 1 checkpoints
+basalt serve: decode expert cache hit rate: 78.7% (370246 hits / 470720 lookups)
+basalt serve: elastic KV: 8088 cells backed (+82 MiB), the expert cache 2375 -> 2155 slots, in 35.5 ms
+basalt decode timing: 995 windows, slot 0, avg T 7.84, 7.27 tokens/window, 26.71 ms/window: shared verify 25.08
+basalt decode host: ms/window: shared graph launch 0.027, shared verify host 0.138, emit 0.009; shared adapt thread 0.087; shared swaps copied 38486.2 MiB in, 14531.3 MiB out
+basalt serve: prompt 98 tokens = 0 reused + 98 read in 321 ms (305.0 tok/s), net read in 313 ms (313.4 tok/s), 7230 generated in 26580 ms (272.0 tok/s), drafts accepted 6237 of 6806, 1 checkpoints
+basalt serve: decode expert cache hit rate: 86.0% (2146989 hits / 2496320 lookups)
+basalt serve: elastic KV: 8088 -> 4096 cells backed, the expert cache 2155 -> 2155 slots, in 10.0 ms
+basalt decode timing: 599 windows, slot 0, avg T 2.90, 2.00 tokens/window, 15.46 ms/window: shared verify 13.81
+basalt decode host: ms/window: shared graph launch 0.032, shared verify host 0.245, emit 0.009; shared adapt thread 0.106; shared swaps copied 29072.0 MiB in, 11326.2 MiB out
+basalt serve: prompt 19 tokens = 0 reused + 19 read in 165 ms (114.9 tok/s), net read in 83 ms (228.5 tok/s), 1200 generated in 9258 ms (129.6 tok/s), drafts accepted 601 of 1140, 1 checkpoints
+basalt serve: decode expert cache hit rate: 87.6% (487739 hits / 556480 lookups)
+
+== waitA ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 386 MiB
+6DECCD1BCBA2684577F400229F738D058C887BEA94349E9493A76B7FAE41E644
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 113 |     58.2 |      2.49 |
+| tg struct | 249 |     91.5 |      6.82 |
+| tg prose  | 109 |     47.6 |      1.94 |
+  run 1 conv    112.7 tok/s, 1030 tokens
+  run 1 struct  248.8 tok/s, 7230 tokens
+  run 1 prose   109.3 tok/s, 1200 tokens
+basalt generate: adaptive tier: at most 46 swaps a round (24.0 GB/s link)
+basalt generate: profile data/profiles/qwen4exp-40x256.prof: 10240 ranked pairs, built for 10240 slots
+basalt generate: expert cache 2375 slots, 7.18 GiB of VRAM; policy is PROFILE, ranked by routing frequency, no eviction.
+basalt: expert pool: 23 active workers (measured 15: 16.531 ms/GB, 23: 14.740 ms/GB)
+basalt verify: dm_wait over 200 windows (avg T 3.46):
+  total: 6.529 ms/window waited (the peer past CUDA0 0.000, the CPU pool 6.471), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 3.77/window 105.5 us; 2: 4.47/window 119.2 us; 3: 4.55/window 143.2 us; 4: 4.20/window 175.2 us; 5: 3.54/window 205.3 us; 6: 3.07/window 236.9 us; 7+: 14.46/window 475.1 us;
+basalt verify: dm_wait over 200 windows (avg T 3.67):
+  total: 4.922 ms/window waited (the peer past CUDA0 0.000, the CPU pool 4.868), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 4.72/window 102.7 us; 2: 4.96/window 124.7 us; 3: 4.55/window 147.8 us; 4: 3.71/window 172.6 us; 5: 3.30/window 209.6 us; 6: 2.44/window 230.9 us; 7+: 12.85/window 437.8 us;
+basalt decode timing: 421 windows, slot 0, avg T 3.49, 2.45 tokens/window, 21.71 ms/window: shared verify 19.83
+basalt decode host: ms/window: shared graph launch 0.305, shared verify host 0.102, emit 0.009; shared adapt thread 0.198; shared swaps copied 32546.2 MiB in, 13584.7 MiB out
+basalt serve: prompt 38 tokens = 0 reused + 38 read in 214 ms (177.9 tok/s), net read in 214 ms (177.9 tok/s), 1030 generated in 9141 ms (112.7 tok/s), drafts accepted 611 of 1050, 1 checkpoints
+basalt serve: decode expert cache hit rate: 78.7% (370246 hits / 470720 lookups)
+basalt verify: dm_wait over 200 windows (avg T 7.28):
+  total: 8.362 ms/window waited (the peer past CUDA0 0.000, the CPU pool 8.309), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 1.64/window 173.3 us; 2: 2.33/window 202.2 us; 3: 3.11/window 217.4 us; 4: 3.46/window 235.3 us; 5: 3.71/window 250.0 us; 6: 3.50/window 276.4 us; 7+: 21.32/window 576.0 us;
+basalt verify: dm_wait over 200 windows (avg T 7.93):
+  total: 3.070 ms/window waited (the peer past CUDA0 0.000, the CPU pool 3.020), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 1.71/window 237.1 us; 2: 2.96/window 237.0 us; 3: 4.29/window 239.4 us; 4: 4.75/window 243.0 us; 5: 4.88/window 253.4 us; 6: 4.87/window 275.9 us; 7+: 15.94/window 411.8 us;
+basalt serve: elastic KV: 8088 cells backed (+82 MiB), the expert cache 2375 -> 2145 slots, in 36.0 ms
+basalt verify: dm_wait over 200 windows (avg T 7.83):
+  total: 4.636 ms/window waited (the peer past CUDA0 0.000, the CPU pool 4.586), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 1.15/window 218.3 us; 2: 2.35/window 228.2 us; 3: 3.38/window 232.5 us; 4: 3.98/window 236.5 us; 5: 4.18/window 250.0 us; 6: 4.12/window 275.4 us; 7+: 20.39/window 442.6 us;
+basalt verify: dm_wait over 200 windows (avg T 7.86):
+  total: 6.797 ms/window waited (the peer past CUDA0 0.000, the CPU pool 6.749), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 0.53/window 213.0 us; 2: 1.29/window 216.0 us; 3: 2.19/window 219.1 us; 4: 2.73/window 232.1 us; 5: 3.50/window 245.0 us; 6: 3.67/window 270.1 us; 7+: 25.86/window 473.6 us;
+basalt verify: dm_wait over 200 windows (avg T 7.61):
+  total: 8.758 ms/window waited (the peer past CUDA0 0.000, the CPU pool 8.710), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 0.28/window 200.2 us; 2: 0.89/window 203.6 us; 3: 1.44/window 210.3 us; 4: 1.95/window 220.7 us; 5: 2.45/window 239.9 us; 6: 2.75/window 273.3 us; 7+: 30.14/window 496.9 us;
+basalt decode timing: 998 windows, slot 0, avg T 7.82, 7.24 tokens/window, 29.12 ms/window: shared verify 27.49
+basalt decode host: ms/window: shared graph launch 0.290, shared verify host 0.041, emit 0.010; shared adapt thread 0.099; shared swaps copied 38569.8 MiB in, 15246.0 MiB out
+basalt serve: prompt 98 tokens = 0 reused + 98 read in 325 ms (301.6 tok/s), net read in 316 ms (310.5 tok/s), 7230 generated in 29059 ms (248.8 tok/s), drafts accepted 6234 of 6811, 1 checkpoints
+basalt serve: decode expert cache hit rate: 85.9% (2146945 hits / 2498880 lookups)
+basalt serve: elastic KV: 8088 -> 4096 cells backed, the expert cache 2145 -> 2145 slots, in 9.7 ms
+basalt verify: dm_wait over 200 windows (avg T 3.65):
+  total: 5.394 ms/window waited (the peer past CUDA0 0.000, the CPU pool 5.344), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 5.29/window 103.0 us; 2: 4.39/window 119.2 us; 3: 3.58/window 134.8 us; 4: 2.78/window 163.8 us; 5: 2.46/window 196.1 us; 6: 1.92/window 229.9 us; 7+: 13.56/window 465.2 us;
+basalt verify: dm_wait over 200 windows (avg T 2.91):
+  total: 1.332 ms/window waited (the peer past CUDA0 0.000, the CPU pool 1.287), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 9.10/window 107.0 us; 2: 6.97/window 119.8 us; 3: 4.63/window 140.0 us; 4: 3.02/window 166.6 us; 5: 2.04/window 191.4 us; 6: 1.22/window 223.4 us; 7+: 3.05/window 342.6 us;
+basalt verify: dm_wait over 200 windows (avg T 2.89):
+  total: 1.484 ms/window waited (the peer past CUDA0 0.000, the CPU pool 1.437), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 9.40/window 106.5 us; 2: 6.66/window 121.2 us; 3: 4.61/window 142.7 us; 4: 2.94/window 165.9 us; 5: 1.79/window 193.4 us; 6: 1.23/window 218.8 us; 7+: 3.06/window 374.8 us;
+basalt decode timing: 624 windows, slot 0, avg T 2.94, 1.92 tokens/window, 17.59 ms/window: shared verify 16.04
+basalt decode host: ms/window: shared graph launch 0.296, shared verify host 0.067, emit 0.009; shared adapt thread 0.126; shared swaps copied 32097.7 MiB in, 12706.0 MiB out
+basalt serve: prompt 19 tokens = 0 reused + 19 read in 173 ms (109.5 tok/s), net read in 90 ms (212.1 tok/s), 1200 generated in 10977 ms (109.3 tok/s), drafts accepted 576 of 1209, 1 checkpoints
+basalt serve: decode expert cache hit rate: 87.0% (510295 hits / 586560 lookups)
+
+== waitB ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 386 MiB
+49416D79F9D2684F47265AB453ABA4EA042760ACD07C9E08E8918061E001A1E7
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 114 |     58.2 |      2.49 |
+| tg struct | 250 |     91.2 |      6.82 |
+| tg prose  | 113 |     51.6 |      1.88 |
+  run 1 conv    113.5 tok/s, 1030 tokens
+  run 1 struct  249.7 tok/s, 7230 tokens
+  run 1 prose   112.5 tok/s, 1200 tokens
+basalt generate: adaptive tier: at most 46 swaps a round (24.0 GB/s link)
+basalt generate: profile data/profiles/qwen4exp-40x256.prof: 10240 ranked pairs, built for 10240 slots
+basalt generate: expert cache 2375 slots, 7.18 GiB of VRAM; policy is PROFILE, ranked by routing frequency, no eviction.
+basalt: expert pool: 23 active workers (measured 15: 17.456 ms/GB, 23: 13.472 ms/GB)
+basalt verify: dm_wait over 200 windows (avg T 3.46):
+  total: 6.404 ms/window waited (the peer past CUDA0 0.000, the CPU pool 6.346), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 3.77/window 105.0 us; 2: 4.47/window 118.2 us; 3: 4.55/window 140.1 us; 4: 4.20/window 171.3 us; 5: 3.54/window 201.0 us; 6: 3.07/window 232.4 us; 7+: 14.46/window 471.1 us;
+basalt verify: dm_wait over 200 windows (avg T 3.67):
+  total: 4.596 ms/window waited (the peer past CUDA0 0.000, the CPU pool 4.542), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 4.72/window 101.9 us; 2: 4.96/window 120.7 us; 3: 4.55/window 142.9 us; 4: 3.71/window 166.1 us; 5: 3.30/window 197.9 us; 6: 2.44/window 222.9 us; 7+: 12.85/window 422.6 us;
+basalt decode timing: 421 windows, slot 0, avg T 3.49, 2.45 tokens/window, 21.55 ms/window: shared verify 19.66
+basalt decode host: ms/window: shared graph launch 0.313, shared verify host 0.083, emit 0.009; shared adapt thread 0.188; shared swaps copied 32546.2 MiB in, 13584.7 MiB out
+basalt serve: prompt 38 tokens = 0 reused + 38 read in 212 ms (179.1 tok/s), net read in 212 ms (179.2 tok/s), 1030 generated in 9072 ms (113.5 tok/s), drafts accepted 611 of 1050, 1 checkpoints
+basalt serve: decode expert cache hit rate: 78.7% (370246 hits / 470720 lookups)
+basalt verify: dm_wait over 200 windows (avg T 7.28):
+  total: 8.048 ms/window waited (the peer past CUDA0 0.000, the CPU pool 7.994), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 1.64/window 173.8 us; 2: 2.33/window 201.4 us; 3: 3.11/window 217.4 us; 4: 3.46/window 233.6 us; 5: 3.71/window 248.1 us; 6: 3.50/window 271.8 us; 7+: 21.32/window 562.6 us;
+basalt verify: dm_wait over 200 windows (avg T 7.93):
+  total: 2.925 ms/window waited (the peer past CUDA0 0.000, the CPU pool 2.874), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 1.71/window 234.4 us; 2: 2.96/window 236.7 us; 3: 4.29/window 239.0 us; 4: 4.75/window 242.6 us; 5: 4.88/window 252.4 us; 6: 4.87/window 272.3 us; 7+: 15.94/window 404.4 us;
+basalt serve: elastic KV: 8088 cells backed (+82 MiB), the expert cache 2375 -> 2163 slots, in 33.3 ms
+basalt verify: dm_wait over 200 windows (avg T 7.86):
+  total: 4.337 ms/window waited (the peer past CUDA0 0.000, the CPU pool 4.287), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 1.16/window 218.6 us; 2: 2.35/window 229.2 us; 3: 3.44/window 233.0 us; 4: 3.94/window 236.9 us; 5: 4.38/window 247.8 us; 6: 4.04/window 273.5 us; 7+: 20.20/window 432.6 us;
+basalt verify: dm_wait over 200 windows (avg T 7.88):
+  total: 6.238 ms/window waited (the peer past CUDA0 0.000, the CPU pool 6.190), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 0.78/window 210.1 us; 2: 1.33/window 215.9 us; 3: 2.15/window 220.2 us; 4: 2.90/window 231.5 us; 5: 3.60/window 245.5 us; 6: 3.75/window 267.7 us; 7+: 25.25/window 461.0 us;
+basalt verify: dm_wait over 200 windows (avg T 7.55):
+  total: 8.538 ms/window waited (the peer past CUDA0 0.000, the CPU pool 8.490), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 0.36/window 200.9 us; 2: 0.78/window 205.3 us; 3: 1.18/window 213.4 us; 4: 2.02/window 219.3 us; 5: 2.42/window 243.3 us; 6: 2.65/window 265.5 us; 7+: 30.51/window 486.8 us;
+basalt decode timing: 1002 windows, slot 0, avg T 7.82, 7.22 tokens/window, 28.89 ms/window: shared verify 27.27
+basalt decode host: ms/window: shared graph launch 0.300, shared verify host 0.040, emit 0.010; shared adapt thread 0.097; shared swaps copied 38616.2 MiB in, 15230.5 MiB out
+basalt serve: prompt 98 tokens = 0 reused + 98 read in 326 ms (300.3 tok/s), net read in 318 ms (308.4 tok/s), 7230 generated in 28952 ms (249.7 tok/s), drafts accepted 6230 of 6832, 1 checkpoints
+basalt serve: decode expert cache hit rate: 86.0% (2156859 hits / 2506880 lookups)
+basalt serve: elastic KV: 8088 -> 4096 cells backed, the expert cache 2163 -> 2163 slots, in 2.9 ms
+basalt verify: dm_wait over 200 windows (avg T 3.68):
+  total: 5.634 ms/window waited (the peer past CUDA0 0.000, the CPU pool 5.581), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 5.25/window 101.2 us; 2: 5.02/window 113.6 us; 3: 3.98/window 132.6 us; 4: 3.08/window 160.1 us; 5: 2.63/window 191.8 us; 6: 2.27/window 229.3 us; 7+: 13.70/window 474.5 us;
+basalt verify: dm_wait over 200 windows (avg T 2.79):
+  total: 1.216 ms/window waited (the peer past CUDA0 0.000, the CPU pool 1.171), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 9.64/window 105.3 us; 2: 6.76/window 117.7 us; 3: 4.54/window 139.7 us; 4: 3.04/window 157.4 us; 5: 1.92/window 190.1 us; 6: 1.41/window 215.2 us; 7+: 2.69/window 322.1 us;
+basalt verify: dm_wait over 200 windows (avg T 2.90):
+  total: 1.268 ms/window waited (the peer past CUDA0 0.000, the CPU pool 1.226), 0.00 peer entries/layer
+  CPU entries -> landed after the doorbell: 1: 9.07/window 107.0 us; 2: 6.44/window 119.6 us; 3: 3.81/window 138.6 us; 4: 2.73/window 162.0 us; 5: 1.65/window 191.7 us; 6: 1.19/window 225.3 us; 7+: 3.46/window 333.8 us;
+basalt decode timing: 611 windows, slot 0, avg T 2.88, 1.96 tokens/window, 17.45 ms/window: shared verify 15.84
+basalt decode host: ms/window: shared graph launch 0.297, shared verify host 0.056, emit 0.009; shared adapt thread 0.109; shared swaps copied 30328.0 MiB in, 12217.2 MiB out
+basalt serve: prompt 19 tokens = 0 reused + 19 read in 156 ms (122.1 tok/s), net read in 87 ms (218.3 tok/s), 1200 generated in 10663 ms (112.5 tok/s), drafts accepted 593 of 1150, 1 checkpoints
+basalt serve: decode expert cache hit rate: 87.0% (490123 hits / 563520 lookups)
+
+== mA ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 386 MiB
+6DECCD1BCBA2684577F400229F738D058C887BEA94349E9493A76B7FAE41E644
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 111 |     58.4 |      1.37 |
+| tg struct | 393 |     98.3 |     16.77 |
+| tg prose  | 117 |     56.4 |      1.30 |
+  run 1 conv    110.7 tok/s, 1200 tokens
+  run 1 struct  392.8 tok/s, 7448 tokens
+  run 1 prose   116.6 tok/s, 1180 tokens
+basalt mistral5: expert homes of 512 per layer: main card 0, second card 0, RAM 512, file 0; main card copies 51 (6043 MiB free as the tier opened)
+basalt mistral5: VRAM expert tier 4.60 GiB, 51 of 512 experts per layer (10%); CPU pool 23 workers
+basalt mistral5: VRAM expert tier copies by layer (the model's weights): 70 70 70 63 67 64 50 48 54 41 44 41 45 42 49 36 48 39 52 49 47 36 39 39 41 41 48 52 94
+basalt mistral5: RAM expert tier: 43.03 GiB CUDA-pinned through host VMM
+basalt mistral5: warning: RAM expert tier: 2 of 29 layers not pinned, locked: none (kept pageable)
+basalt mistral5: RAM expert tier 46.2 GiB (512 of 512 experts per layer) loaded in 19.6 s
+basalt mistral5: VRAM expert tier seed: 1479 of 1479 copy slots filled from the 512 experts a layer held in RAM
+basalt: expert pool: 23 active workers (measured 15: 9.719 ms/GB, 23: 9.307 ms/GB)
+basalt serve: prompt 39 tokens = 0 reused + 39 read in 260 ms (149.8 tok/s), net read in 260 ms (149.8 tok/s), 1200 generated in 10898 ms (110.1 tok/s), drafts accepted 533 of 913, 1 checkpoints
+basalt serve: decode expert cache hit rate: 47.3% (165648 hits / 349946 lookups)
+basalt serve: prompt 97 tokens = 0 reused + 97 read in 405 ms (239.8 tok/s), net read in 401 ms (242.2 tok/s), 7448 generated in 18978 ms (392.5 tok/s), drafts accepted 7023 of 7145, 1 checkpoints
+basalt serve: decode expert cache hit rate: 43.9% (348143 hits / 792194 lookups)
+basalt serve: prompt 22 tokens = 0 reused + 22 read in 115 ms (190.5 tok/s), net read in 101 ms (218.4 tok/s), 1180 generated in 10136 ms (116.4 tok/s), drafts accepted 500 of 887, 1 checkpoints
+basalt serve: decode expert cache hit rate: 59.6% (194715 hits / 326618 lookups)
+basalt mistral5: TIER final: 1483652 lookups: 47.9% VRAM, 0.0% second card, 0.0% bus copy, 52.1% CPU (file 0.0%); promoted 16737, dropped 0, bus 50%/50%
+basalt mistral5: TIER final: the CPU pool's batches: 2665566 MB in 23783.5 ms, 112.1 GB/s
+
+== mB ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 386 MiB
+49416D79F9D2684F47265AB453ABA4EA042760ACD07C9E08E8918061E001A1E7
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 108 |     53.7 |      1.45 |
+| tg struct | 385 |     98.3 |     16.89 |
+| tg prose  | 114 |     54.2 |      1.29 |
+  run 1 conv    107.8 tok/s, 1200 tokens
+  run 1 struct  385.3 tok/s, 7447 tokens
+  run 1 prose   114.0 tok/s, 1060 tokens
+basalt mistral5: expert homes of 512 per layer: main card 0, second card 0, RAM 512, file 0; main card copies 51 (6043 MiB free as the tier opened)
+basalt mistral5: VRAM expert tier 4.60 GiB, 51 of 512 experts per layer (10%); CPU pool 23 workers
+basalt mistral5: VRAM expert tier copies by layer (the model's weights): 70 70 70 63 67 64 50 48 54 41 44 41 45 42 49 36 48 39 52 49 47 36 39 39 41 41 48 52 94
+basalt mistral5: RAM expert tier: 43.03 GiB CUDA-pinned through host VMM
+basalt mistral5: warning: RAM expert tier: 2 of 29 layers not pinned, locked: none (kept pageable)
+basalt mistral5: RAM expert tier 46.2 GiB (512 of 512 experts per layer) loaded in 19.9 s
+basalt mistral5: VRAM expert tier seed: 1479 of 1479 copy slots filled from the 512 experts a layer held in RAM
+basalt: expert pool: 23 active workers (measured 15: 10.407 ms/GB, 23: 9.536 ms/GB)
+basalt serve: prompt 39 tokens = 0 reused + 39 read in 262 ms (148.7 tok/s), net read in 262 ms (148.8 tok/s), 1200 generated in 11184 ms (107.3 tok/s), drafts accepted 526 of 979, 1 checkpoints
+basalt serve: decode expert cache hit rate: 49.3% (180022 hits / 364792 lookups)
+basalt serve: prompt 97 tokens = 0 reused + 97 read in 421 ms (230.2 tok/s), net read in 417 ms (232.6 tok/s), 7447 generated in 19342 ms (385.0 tok/s), drafts accepted 7025 of 7144, 1 checkpoints
+basalt serve: decode expert cache hit rate: 44.4% (350621 hits / 790285 lookups)
+basalt serve: prompt 22 tokens = 0 reused + 22 read in 111 ms (198.1 tok/s), net read in 99 ms (222.0 tok/s), 1060 generated in 9309 ms (113.9 tok/s), drafts accepted 436 of 804, 1 checkpoints
+basalt serve: decode expert cache hit rate: 59.2% (177451 hits / 299538 lookups)
+basalt mistral5: TIER final: 1469603 lookups: 48.4% VRAM, 0.0% second card, 0.0% bus copy, 51.6% CPU (file 0.0%); promoted 16183, dropped 0, bus 50%/50%
+basalt mistral5: TIER final: the CPU pool's batches: 2619252 MB in 24161.6 ms, 108.4 GB/s
+
+== mB2 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 385 MiB
+49416D79F9D2684F47265AB453ABA4EA042760ACD07C9E08E8918061E001A1E7
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 108 |     56.1 |      1.32 |
+| tg struct | 390 |     98.1 |     16.90 |
+| tg prose  | 118 |     57.0 |      1.37 |
+  run 1 conv    107.7 tok/s, 1200 tokens
+  run 1 struct  390.1 tok/s, 7450 tokens
+  run 1 prose   118.4 tok/s, 1200 tokens
+basalt mistral5: expert homes of 512 per layer: main card 0, second card 0, RAM 512, file 0; main card copies 51 (6043 MiB free as the tier opened)
+basalt mistral5: VRAM expert tier 4.60 GiB, 51 of 512 experts per layer (10%); CPU pool 23 workers
+basalt mistral5: VRAM expert tier copies by layer (the model's weights): 70 70 70 63 67 64 50 48 54 41 44 41 45 42 49 36 48 39 52 49 47 36 39 39 41 41 48 52 94
+basalt mistral5: RAM expert tier: 43.03 GiB CUDA-pinned through host VMM
+basalt mistral5: warning: RAM expert tier: 2 of 29 layers not pinned, locked: none (kept pageable)
+basalt mistral5: RAM expert tier 46.2 GiB (512 of 512 experts per layer) loaded in 20.0 s
+basalt mistral5: VRAM expert tier seed: 1479 of 1479 copy slots filled from the 512 experts a layer held in RAM
+basalt: expert pool: 23 active workers (measured 15: 9.775 ms/GB, 23: 9.041 ms/GB)
+basalt serve: prompt 39 tokens = 0 reused + 39 read in 252 ms (154.8 tok/s), net read in 252 ms (154.8 tok/s), 1200 generated in 11190 ms (107.2 tok/s), drafts accepted 512 of 912, 1 checkpoints
+basalt serve: decode expert cache hit rate: 48.1% (172957 hits / 359337 lookups)
+basalt serve: prompt 97 tokens = 0 reused + 97 read in 407 ms (238.3 tok/s), net read in 403 ms (240.7 tok/s), 7450 generated in 19110 ms (389.9 tok/s), drafts accepted 7027 of 7165, 1 checkpoints
+basalt serve: decode expert cache hit rate: 44.0% (349784 hits / 795435 lookups)
+basalt serve: prompt 22 tokens = 0 reused + 22 read in 117 ms (187.3 tok/s), net read in 103 ms (213.7 tok/s), 1200 generated in 10155 ms (118.2 tok/s), drafts accepted 527 of 924, 1 checkpoints
+basalt serve: decode expert cache hit rate: 59.3% (195877 hits / 330589 lookups)
+basalt mistral5: TIER final: 1500381 lookups: 48.1% VRAM, 0.0% second card, 0.0% bus copy, 51.9% CPU (file 0.0%); promoted 17116, dropped 0, bus 50%/50%
+basalt mistral5: TIER final: the CPU pool's batches: 2688177 MB in 24199.9 ms, 111.1 GB/s
+
+== mA2 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 385 MiB
+6DECCD1BCBA2684577F400229F738D058C887BEA94349E9493A76B7FAE41E644
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 109 |     58.1 |      1.30 |
+| tg struct | 393 |     97.8 |     16.95 |
+| tg prose  | 115 |     53.1 |      1.31 |
+  run 1 conv    109.3 tok/s, 1200 tokens
+  run 1 struct  393.4 tok/s, 7450 tokens
+  run 1 prose   114.5 tok/s, 1042 tokens
+basalt mistral5: expert homes of 512 per layer: main card 0, second card 0, RAM 512, file 0; main card copies 51 (6043 MiB free as the tier opened)
+basalt mistral5: VRAM expert tier 4.60 GiB, 51 of 512 experts per layer (10%); CPU pool 23 workers
+basalt mistral5: VRAM expert tier copies by layer (the model's weights): 70 70 70 63 67 64 50 48 54 41 44 41 45 42 49 36 48 39 52 49 47 36 39 39 41 41 48 52 94
+basalt mistral5: RAM expert tier: 43.03 GiB CUDA-pinned through host VMM
+basalt mistral5: warning: RAM expert tier: 2 of 29 layers not pinned, locked: none (kept pageable)
+basalt mistral5: RAM expert tier 46.2 GiB (512 of 512 experts per layer) loaded in 19.9 s
+basalt mistral5: VRAM expert tier seed: 1479 of 1479 copy slots filled from the 512 experts a layer held in RAM
+basalt: expert pool: 23 active workers (measured 15: 9.583 ms/GB, 23: 8.855 ms/GB)
+basalt serve: prompt 39 tokens = 0 reused + 39 read in 253 ms (154.3 tok/s), net read in 253 ms (154.3 tok/s), 1200 generated in 11030 ms (108.8 tok/s), drafts accepted 516 of 888, 1 checkpoints
+basalt serve: decode expert cache hit rate: 48.0% (169071 hits / 352250 lookups)
+basalt serve: prompt 97 tokens = 0 reused + 97 read in 393 ms (247.1 tok/s), net read in 389 ms (249.6 tok/s), 7450 generated in 18951 ms (393.1 tok/s), drafts accepted 7027 of 7188, 1 checkpoints
+basalt serve: decode expert cache hit rate: 44.2% (352813 hits / 798246 lookups)
+basalt serve: prompt 22 tokens = 0 reused + 22 read in 118 ms (186.7 tok/s), net read in 103 ms (213.1 tok/s), 1042 generated in 9114 ms (114.3 tok/s), drafts accepted 428 of 806, 1 checkpoints
+basalt serve: decode expert cache hit rate: 60.4% (178578 hits / 295884 lookups)
+basalt mistral5: TIER final: 1461382 lookups: 48.2% VRAM, 0.0% second card, 0.0% bus copy, 51.8% CPU (file 0.0%); promoted 15801, dropped 0, bus 50%/50%
+basalt mistral5: TIER final: the CPU pool's batches: 2613386 MB in 23204.3 ms, 112.6 GB/s
+
+== fixedA1 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 386 MiB
+1C580DB1FE7E310E6109F306AD8DDD89972F74A208578A3D41943FAC850AAB7B
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 130 |     66.6 |      2.85 |
+| tg struct | 269 |     92.7 |      6.85 |
+| tg prose  | 126 |     52.0 |      1.99 |
+  run 1 conv    130.0 tok/s, 1200 tokens
+  run 1 struct  268.8 tok/s, 7230 tokens
+  run 1 prose   126.2 tok/s, 1200 tokens
+basalt generate: adaptive tier: at most 46 swaps a round (24.0 GB/s link)
+basalt generate: profile data/profiles/qwen4exp-40x256.prof: 10240 ranked pairs, built for 10240 slots
+basalt generate: expert cache 2112 slots, 6.38 GiB of VRAM; policy is PROFILE, ranked by routing frequency, no eviction.
+basalt serve: elastic KV: 16384 cells backed (+256 MiB), the expert cache 2112 -> 2112 slots, in 26.3 ms
+basalt serve: elastic KV: 16384 -> 4096 cells backed, the expert cache 2112 -> 2112 slots, in 8.3 ms
+basalt serve: elastic KV: 8600 cells backed (+94 MiB), the expert cache 2112 -> 2112 slots, in 4.5 ms
+basalt serve: elastic KV: 8600 -> 4096 cells backed, the expert cache 2112 -> 2112 slots, in 3.8 ms
+basalt: expert pool: 23 active workers (measured 15: 16.005 ms/GB, 23: 15.096 ms/GB)
+basalt decode timing: 415 windows, slot 0, avg T 3.85, 2.89 tokens/window, 22.25 ms/window: shared verify 20.27
+basalt decode host: ms/window: shared graph launch 0.029, shared verify host 0.317, emit 0.009; shared adapt thread 0.187; shared swaps copied 35123.3 MiB in, 16028.7 MiB out
+basalt serve: prompt 38 tokens = 0 reused + 38 read in 208 ms (182.6 tok/s), net read in 208 ms (182.7 tok/s), 1200 generated in 9232 ms (130.0 tok/s), drafts accepted 787 of 1181, 1 checkpoints
+basalt serve: decode expert cache hit rate: 74.0% (378165 hits / 510720 lookups)
+basalt serve: elastic KV: 8088 cells backed (+82 MiB), the expert cache 2112 -> 2112 slots, in 4.6 ms
+basalt decode timing: 984 windows, slot 0, avg T 7.85, 7.35 tokens/window, 27.33 ms/window: shared verify 25.79
+basalt decode host: ms/window: shared graph launch 0.027, shared verify host 0.145, emit 0.009; shared adapt thread 0.087; shared swaps copied 36824.9 MiB in, 15824.5 MiB out
+basalt serve: prompt 98 tokens = 0 reused + 98 read in 327 ms (299.9 tok/s), net read in 318 ms (308.3 tok/s), 7230 generated in 26895 ms (268.8 tok/s), drafts accepted 6248 of 6737, 1 checkpoints
+basalt serve: decode expert cache hit rate: 84.9% (2097845 hits / 2470720 lookups)
+basalt serve: elastic KV: 8088 -> 4096 cells backed, the expert cache 2112 -> 2112 slots, in 9.3 ms
+basalt decode timing: 590 windows, slot 0, avg T 2.99, 2.03 tokens/window, 16.12 ms/window: shared verify 14.44
+basalt decode host: ms/window: shared graph launch 0.030, shared verify host 0.269, emit 0.009; shared adapt thread 0.118; shared swaps copied 31769.7 MiB in, 13776.5 MiB out
+basalt serve: prompt 19 tokens = 0 reused + 19 read in 115 ms (164.5 tok/s), net read in 78 ms (244.2 tok/s), 1200 generated in 9511 ms (126.2 tok/s), drafts accepted 610 of 1174, 1 checkpoints
+basalt serve: decode expert cache hit rate: 84.4% (476492 hits / 564480 lookups)
+phase  1: n=7187 total=50.571 wait=2.702 us
+phase  2: n=7656 total=88.828 wait=6.179 us
+phase  3: n=7309 total=131.510 wait=10.263 us
+phase  4: n=7246 total=176.342 wait=15.198 us
+phase  5: n=6824 total=221.265 wait=17.489 us
+phase  6: n=6255 total=267.918 wait=21.144 us
+phase  7: n=5706 total=313.422 wait=25.669 us
+phase  8: n=5056 total=364.261 wait=30.715 us
+phase  9: n=4412 total=412.758 wait=33.201 us
+phase 10: n=3745 total=467.635 wait=41.167 us
+phase 11: n=2967 total=512.006 wait=41.772 us
+phase 12: n=2425 total=561.182 wait=44.538 us
+phase 13: n=1968 total=602.904 wait=44.380 us
+phase 14: n=1424 total=648.748 wait=45.020 us
+phase 15: n=4940 total=879.614 wait=70.682 us
+
+== fixedB1 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 386 MiB
+C780BB20BFA3594B08759EB43CDA9B960C214D4103ACAD919213BB50898EFF6C
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 131 |     66.6 |      2.85 |
+| tg struct | 270 |     92.7 |      6.85 |
+| tg prose  | 127 |     52.0 |      1.99 |
+  run 1 conv    130.9 tok/s, 1200 tokens
+  run 1 struct  269.6 tok/s, 7230 tokens
+  run 1 prose   127.4 tok/s, 1200 tokens
+basalt generate: adaptive tier: at most 46 swaps a round (24.0 GB/s link)
+basalt generate: profile data/profiles/qwen4exp-40x256.prof: 10240 ranked pairs, built for 10240 slots
+basalt generate: expert cache 2112 slots, 6.38 GiB of VRAM; policy is PROFILE, ranked by routing frequency, no eviction.
+basalt serve: elastic KV: 16384 cells backed (+256 MiB), the expert cache 2112 -> 2112 slots, in 25.7 ms
+basalt serve: elastic KV: 16384 -> 4096 cells backed, the expert cache 2112 -> 2112 slots, in 9.2 ms
+basalt serve: elastic KV: 8600 cells backed (+94 MiB), the expert cache 2112 -> 2112 slots, in 6.7 ms
+basalt serve: elastic KV: 8600 -> 4096 cells backed, the expert cache 2112 -> 2112 slots, in 3.8 ms
+basalt: expert pool: 23 active workers (measured 15: 21.816 ms/GB, 23: 15.986 ms/GB)
+basalt decode timing: 415 windows, slot 0, avg T 3.85, 2.89 tokens/window, 22.08 ms/window: shared verify 20.07
+basalt decode host: ms/window: shared graph launch 0.034, shared verify host 0.286, emit 0.010; shared adapt thread 0.181; shared swaps copied 35123.3 MiB in, 16028.7 MiB out
+basalt serve: prompt 38 tokens = 0 reused + 38 read in 208 ms (183.0 tok/s), net read in 208 ms (183.1 tok/s), 1200 generated in 9165 ms (130.9 tok/s), drafts accepted 787 of 1181, 1 checkpoints
+basalt serve: decode expert cache hit rate: 74.0% (378165 hits / 510720 lookups)
+basalt serve: elastic KV: 8088 cells backed (+82 MiB), the expert cache 2112 -> 2112 slots, in 5.0 ms
+basalt decode timing: 984 windows, slot 0, avg T 7.85, 7.35 tokens/window, 27.25 ms/window: shared verify 25.70
+basalt decode host: ms/window: shared graph launch 0.026, shared verify host 0.245, emit 0.010; shared adapt thread 0.087; shared swaps copied 36824.9 MiB in, 15824.5 MiB out
+basalt serve: prompt 98 tokens = 0 reused + 98 read in 316 ms (310.0 tok/s), net read in 306 ms (320.5 tok/s), 7230 generated in 26816 ms (269.6 tok/s), drafts accepted 6248 of 6737, 1 checkpoints
+basalt serve: decode expert cache hit rate: 84.9% (2097845 hits / 2470720 lookups)
+basalt serve: elastic KV: 8088 -> 4096 cells backed, the expert cache 2112 -> 2112 slots, in 9.2 ms
+basalt decode timing: 590 windows, slot 0, avg T 2.99, 2.03 tokens/window, 15.97 ms/window: shared verify 14.27
+basalt decode host: ms/window: shared graph launch 0.032, shared verify host 0.244, emit 0.009; shared adapt thread 0.111; shared swaps copied 31769.7 MiB in, 13776.5 MiB out
+basalt serve: prompt 19 tokens = 0 reused + 19 read in 116 ms (163.4 tok/s), net read in 78 ms (243.7 tok/s), 1200 generated in 9422 ms (127.4 tok/s), drafts accepted 610 of 1174, 1 checkpoints
+basalt serve: decode expert cache hit rate: 84.4% (476492 hits / 564480 lookups)
+phase  1: n=7187 total=49.935 wait=2.612 us
+phase  2: n=7656 total=87.195 wait=3.788 us
+phase  3: n=7309 total=128.282 wait=6.067 us
+phase  4: n=7246 total=172.258 wait=9.273 us
+phase  5: n=6824 total=217.535 wait=10.675 us
+phase  6: n=6255 total=264.966 wait=13.885 us
+phase  7: n=5706 total=309.755 wait=17.203 us
+phase  8: n=5056 total=358.824 wait=19.286 us
+phase  9: n=4412 total=408.236 wait=22.652 us
+phase 10: n=3745 total=460.715 wait=25.158 us
+phase 11: n=2967 total=502.624 wait=24.806 us
+phase 12: n=2425 total=555.457 wait=29.769 us
+phase 13: n=1968 total=591.987 wait=31.276 us
+phase 14: n=1424 total=638.350 wait=30.528 us
+phase 15: n=4940 total=864.709 wait=46.576 us
+
+== fixedB2 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 384 MiB
+C780BB20BFA3594B08759EB43CDA9B960C214D4103ACAD919213BB50898EFF6C
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 132 |     66.6 |      2.85 |
+| tg struct | 271 |     92.7 |      6.85 |
+| tg prose  | 126 |     52.0 |      1.99 |
+  run 1 conv    131.8 tok/s, 1200 tokens
+  run 1 struct  270.6 tok/s, 7230 tokens
+  run 1 prose   126.0 tok/s, 1200 tokens
+basalt generate: adaptive tier: at most 46 swaps a round (24.0 GB/s link)
+basalt generate: profile data/profiles/qwen4exp-40x256.prof: 10240 ranked pairs, built for 10240 slots
+basalt generate: expert cache 2112 slots, 6.38 GiB of VRAM; policy is PROFILE, ranked by routing frequency, no eviction.
+basalt serve: elastic KV: 16384 cells backed (+256 MiB), the expert cache 2112 -> 2112 slots, in 27.3 ms
+basalt serve: elastic KV: 16384 -> 4096 cells backed, the expert cache 2112 -> 2112 slots, in 9.3 ms
+basalt serve: elastic KV: 8600 cells backed (+94 MiB), the expert cache 2112 -> 2112 slots, in 4.8 ms
+basalt serve: elastic KV: 8600 -> 4096 cells backed, the expert cache 2112 -> 2112 slots, in 3.8 ms
+basalt: expert pool: 23 active workers (measured 15: 16.569 ms/GB, 23: 15.195 ms/GB)
+basalt decode timing: 415 windows, slot 0, avg T 3.85, 2.89 tokens/window, 21.93 ms/window: shared verify 19.94
+basalt decode host: ms/window: shared graph launch 0.034, shared verify host 0.301, emit 0.009; shared adapt thread 0.172; shared swaps copied 35123.3 MiB in, 16028.7 MiB out
+basalt serve: prompt 38 tokens = 0 reused + 38 read in 211 ms (180.2 tok/s), net read in 211 ms (180.3 tok/s), 1200 generated in 9103 ms (131.8 tok/s), drafts accepted 787 of 1181, 1 checkpoints
+basalt serve: decode expert cache hit rate: 74.0% (378165 hits / 510720 lookups)
+basalt serve: elastic KV: 8088 cells backed (+82 MiB), the expert cache 2112 -> 2112 slots, in 4.5 ms
+basalt decode timing: 984 windows, slot 0, avg T 7.85, 7.35 tokens/window, 27.15 ms/window: shared verify 25.60
+basalt decode host: ms/window: shared graph launch 0.027, shared verify host 0.138, emit 0.009; shared adapt thread 0.086; shared swaps copied 36824.9 MiB in, 15824.5 MiB out
+basalt serve: prompt 98 tokens = 0 reused + 98 read in 313 ms (313.0 tok/s), net read in 305 ms (321.3 tok/s), 7230 generated in 26719 ms (270.6 tok/s), drafts accepted 6248 of 6737, 1 checkpoints
+basalt serve: decode expert cache hit rate: 84.9% (2097845 hits / 2470720 lookups)
+basalt serve: elastic KV: 8088 -> 4096 cells backed, the expert cache 2112 -> 2112 slots, in 9.4 ms
+basalt decode timing: 590 windows, slot 0, avg T 2.99, 2.03 tokens/window, 16.14 ms/window: shared verify 14.46
+basalt decode host: ms/window: shared graph launch 0.034, shared verify host 0.250, emit 0.009; shared adapt thread 0.114; shared swaps copied 31769.7 MiB in, 13776.5 MiB out
+basalt serve: prompt 19 tokens = 0 reused + 19 read in 116 ms (163.1 tok/s), net read in 79 ms (241.4 tok/s), 1200 generated in 9524 ms (126.0 tok/s), drafts accepted 610 of 1174, 1 checkpoints
+basalt serve: decode expert cache hit rate: 84.4% (476492 hits / 564480 lookups)
+phase  1: n=7187 total=51.440 wait=3.146 us
+phase  2: n=7656 total=88.539 wait=4.221 us
+phase  3: n=7309 total=130.078 wait=6.722 us
+phase  4: n=7246 total=172.902 wait=9.724 us
+phase  5: n=6824 total=217.918 wait=11.238 us
+phase  6: n=6255 total=264.603 wait=14.165 us
+phase  7: n=5706 total=309.218 wait=17.537 us
+phase  8: n=5056 total=358.456 wait=19.548 us
+phase  9: n=4412 total=406.530 wait=22.630 us
+phase 10: n=3745 total=459.950 wait=25.886 us
+phase 11: n=2967 total=501.078 wait=24.757 us
+phase 12: n=2425 total=552.749 wait=29.706 us
+phase 13: n=1968 total=597.569 wait=32.140 us
+phase 14: n=1424 total=642.286 wait=31.831 us
+phase 15: n=4940 total=865.443 wait=48.787 us
+
+== fixedA2 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 384 MiB
+1C580DB1FE7E310E6109F306AD8DDD89972F74A208578A3D41943FAC850AAB7B
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 131 |     66.6 |      2.85 |
+| tg struct | 269 |     92.7 |      6.85 |
+| tg prose  | 127 |     52.0 |      1.99 |
+  run 1 conv    130.6 tok/s, 1200 tokens
+  run 1 struct  269.2 tok/s, 7230 tokens
+  run 1 prose   126.5 tok/s, 1200 tokens
+basalt generate: adaptive tier: at most 46 swaps a round (24.0 GB/s link)
+basalt generate: profile data/profiles/qwen4exp-40x256.prof: 10240 ranked pairs, built for 10240 slots
+basalt generate: expert cache 2112 slots, 6.38 GiB of VRAM; policy is PROFILE, ranked by routing frequency, no eviction.
+basalt serve: elastic KV: 16384 cells backed (+256 MiB), the expert cache 2112 -> 2112 slots, in 24.0 ms
+basalt serve: elastic KV: 16384 -> 4096 cells backed, the expert cache 2112 -> 2112 slots, in 8.7 ms
+basalt serve: elastic KV: 8600 cells backed (+94 MiB), the expert cache 2112 -> 2112 slots, in 4.6 ms
+basalt serve: elastic KV: 8600 -> 4096 cells backed, the expert cache 2112 -> 2112 slots, in 3.4 ms
+basalt: expert pool: 23 active workers (measured 15: 20.628 ms/GB, 23: 17.488 ms/GB)
+basalt decode timing: 415 windows, slot 0, avg T 3.85, 2.89 tokens/window, 22.13 ms/window: shared verify 20.14
+basalt decode host: ms/window: shared graph launch 0.030, shared verify host 0.306, emit 0.009; shared adapt thread 0.188; shared swaps copied 35123.3 MiB in, 16028.7 MiB out
+basalt serve: prompt 38 tokens = 0 reused + 38 read in 207 ms (183.4 tok/s), net read in 207 ms (183.5 tok/s), 1200 generated in 9185 ms (130.6 tok/s), drafts accepted 787 of 1181, 1 checkpoints
+basalt serve: decode expert cache hit rate: 74.0% (378165 hits / 510720 lookups)
+basalt serve: elastic KV: 8088 cells backed (+82 MiB), the expert cache 2112 -> 2112 slots, in 5.0 ms
+basalt decode timing: 984 windows, slot 0, avg T 7.85, 7.35 tokens/window, 27.30 ms/window: shared verify 25.75
+basalt decode host: ms/window: shared graph launch 0.026, shared verify host 0.141, emit 0.010; shared adapt thread 0.090; shared swaps copied 36824.9 MiB in, 15824.5 MiB out
+basalt serve: prompt 98 tokens = 0 reused + 98 read in 318 ms (307.8 tok/s), net read in 310 ms (316.2 tok/s), 7230 generated in 26858 ms (269.2 tok/s), drafts accepted 6248 of 6737, 1 checkpoints
+basalt serve: decode expert cache hit rate: 84.9% (2097845 hits / 2470720 lookups)
+basalt serve: elastic KV: 8088 -> 4096 cells backed, the expert cache 2112 -> 2112 slots, in 10.0 ms
+basalt decode timing: 590 windows, slot 0, avg T 2.99, 2.03 tokens/window, 16.08 ms/window: shared verify 14.41
+basalt decode host: ms/window: shared graph launch 0.029, shared verify host 0.264, emit 0.009; shared adapt thread 0.127; shared swaps copied 31769.7 MiB in, 13776.5 MiB out
+basalt serve: prompt 19 tokens = 0 reused + 19 read in 124 ms (152.7 tok/s), net read in 81 ms (234.1 tok/s), 1200 generated in 9486 ms (126.5 tok/s), drafts accepted 610 of 1174, 1 checkpoints
+basalt serve: decode expert cache hit rate: 84.4% (476492 hits / 564480 lookups)
+phase  1: n=7187 total=50.576 wait=2.871 us
+phase  2: n=7656 total=88.646 wait=6.152 us
+phase  3: n=7309 total=131.369 wait=10.269 us
+phase  4: n=7246 total=175.805 wait=15.149 us
+phase  5: n=6824 total=221.533 wait=17.172 us
+phase  6: n=6255 total=268.235 wait=21.305 us
+phase  7: n=5706 total=313.840 wait=25.743 us
+phase  8: n=5056 total=364.781 wait=30.920 us
+phase  9: n=4412 total=413.052 wait=33.396 us
+phase 10: n=3745 total=464.655 wait=40.966 us
+phase 11: n=2967 total=510.112 wait=41.616 us
+phase 12: n=2425 total=556.895 wait=44.610 us
+phase 13: n=1968 total=598.816 wait=44.615 us
+phase 14: n=1424 total=647.412 wait=45.160 us
+phase 15: n=4940 total=870.925 wait=70.527 us
+
+== frozenA1 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 384 MiB
+6DECCD1BCBA2684577F400229F738D058C887BEA94349E9493A76B7FAE41E644
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   |  89 |     53.7 |      1.27 |
+| tg struct | 238 |     98.4 |     16.19 |
+| tg prose  | 107 |     57.2 |      1.08 |
+  run 1 conv    89.2 tok/s, 1200 tokens
+  run 1 struct  237.8 tok/s, 7447 tokens
+  run 1 prose   107.0 tok/s, 1006 tokens
+basalt mistral5: expert homes of 512 per layer: main card 0, second card 0, RAM 512, file 0; main card copies 51 (6043 MiB free as the tier opened)
+basalt mistral5: VRAM expert tier 4.60 GiB, 51 of 512 experts per layer (10%); CPU pool 23 workers
+basalt mistral5: VRAM expert tier copies by layer (the model's weights): 70 70 70 63 67 64 50 48 54 41 44 41 45 42 49 36 48 39 52 49 47 36 39 39 41 41 48 52 94
+basalt mistral5: RAM expert tier: 43.03 GiB CUDA-pinned through host VMM
+basalt mistral5: warning: RAM expert tier: 2 of 29 layers not pinned, locked: none (kept pageable)
+basalt mistral5: RAM expert tier 46.2 GiB (512 of 512 experts per layer) loaded in 20.0 s
+basalt mistral5: VRAM expert tier seed: 1479 of 1479 copy slots filled from the 512 experts a layer held in RAM
+basalt: expert pool: 23 active workers (measured 15: 9.473 ms/GB, 23: 8.677 ms/GB)
+basalt serve: prompt 39 tokens = 0 reused + 39 read in 186 ms (209.7 tok/s), net read in 186 ms (209.7 tok/s), 1200 generated in 13471 ms (89.1 tok/s), drafts accepted 487 of 907, 1 checkpoints
+basalt serve: decode expert cache hit rate: 23.1% (84747 hits / 366260 lookups)
+basalt serve: prompt 97 tokens = 0 reused + 97 read in 393 ms (247.0 tok/s), net read in 389 ms (249.2 tok/s), 7447 generated in 31326 ms (237.7 tok/s), drafts accepted 7008 of 7125, 1 checkpoints
+basalt serve: decode expert cache hit rate: 12.7% (100804 hits / 793860 lookups)
+basalt serve: prompt 22 tokens = 0 reused + 22 read in 103 ms (213.1 tok/s), net read in 90 ms (244.6 tok/s), 1006 generated in 9414 ms (106.9 tok/s), drafts accepted 384 of 671, 1 checkpoints
+basalt serve: decode expert cache hit rate: 38.9% (107812 hits / 277327 lookups)
+basalt mistral5: TIER final: 1452610 lookups: 20.4% VRAM, 0.0% second card, 0.0% bus copy, 79.6% CPU (file 0.0%); promoted 0, dropped 0, bus 50%/50%
+basalt mistral5: TIER final: the CPU pool's batches: 4069805 MB in 38884.3 ms, 104.7 GB/s
+
+== frozenB1 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 384 MiB
+49416D79F9D2684F47265AB453ABA4EA042760ACD07C9E08E8918061E001A1E7
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   |  92 |     54.1 |      1.27 |
+| tg struct | 239 |     98.2 |     16.34 |
+| tg prose  | 108 |     56.0 |      1.14 |
+  run 1 conv    91.5 tok/s, 1200 tokens
+  run 1 struct  239.0 tok/s, 7447 tokens
+  run 1 prose   108.0 tok/s, 1006 tokens
+basalt mistral5: expert homes of 512 per layer: main card 0, second card 0, RAM 512, file 0; main card copies 51 (6043 MiB free as the tier opened)
+basalt mistral5: VRAM expert tier 4.60 GiB, 51 of 512 experts per layer (10%); CPU pool 23 workers
+basalt mistral5: VRAM expert tier copies by layer (the model's weights): 70 70 70 63 67 64 50 48 54 41 44 41 45 42 49 36 48 39 52 49 47 36 39 39 41 41 48 52 94
+basalt mistral5: RAM expert tier: 43.03 GiB CUDA-pinned through host VMM
+basalt mistral5: warning: RAM expert tier: 2 of 29 layers not pinned, locked: none (kept pageable)
+basalt mistral5: RAM expert tier 46.2 GiB (512 of 512 experts per layer) loaded in 19.9 s
+basalt mistral5: VRAM expert tier seed: 1479 of 1479 copy slots filled from the 512 experts a layer held in RAM
+basalt: expert pool: 23 active workers (measured 15: 9.299 ms/GB, 23: 8.546 ms/GB)
+basalt serve: prompt 39 tokens = 0 reused + 39 read in 187 ms (208.9 tok/s), net read in 187 ms (208.9 tok/s), 1200 generated in 13124 ms (91.4 tok/s), drafts accepted 488 of 902, 1 checkpoints
+basalt serve: decode expert cache hit rate: 23.2% (84555 hits / 364302 lookups)
+basalt serve: prompt 97 tokens = 0 reused + 97 read in 374 ms (259.2 tok/s), net read in 370 ms (261.9 tok/s), 7447 generated in 31174 ms (238.9 tok/s), drafts accepted 7011 of 7139, 1 checkpoints
+basalt serve: decode expert cache hit rate: 12.7% (100955 hits / 794176 lookups)
+basalt serve: prompt 22 tokens = 0 reused + 22 read in 103 ms (213.1 tok/s), net read in 88 ms (249.4 tok/s), 1006 generated in 9325 ms (107.9 tok/s), drafts accepted 392 of 700, 1 checkpoints
+basalt serve: decode expert cache hit rate: 38.8% (108671 hits / 280223 lookups)
+basalt mistral5: TIER final: 1453722 lookups: 20.4% VRAM, 0.0% second card, 0.0% bus copy, 79.6% CPU (file 0.0%); promoted 0, dropped 0, bus 50%/50%
+basalt mistral5: TIER final: the CPU pool's batches: 4070417 MB in 38430.3 ms, 105.9 GB/s
+
+== frozenB2 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 384 MiB
+49416D79F9D2684F47265AB453ABA4EA042760ACD07C9E08E8918061E001A1E7
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   |  90 |     53.5 |      1.28 |
+| tg struct | 239 |     98.4 |     16.19 |
+| tg prose  | 108 |     55.5 |      1.16 |
+  run 1 conv    90.2 tok/s, 1200 tokens
+  run 1 struct  238.8 tok/s, 7447 tokens
+  run 1 prose   107.8 tok/s, 1006 tokens
+basalt mistral5: expert homes of 512 per layer: main card 0, second card 0, RAM 512, file 0; main card copies 51 (6043 MiB free as the tier opened)
+basalt mistral5: VRAM expert tier 4.60 GiB, 51 of 512 experts per layer (10%); CPU pool 23 workers
+basalt mistral5: VRAM expert tier copies by layer (the model's weights): 70 70 70 63 67 64 50 48 54 41 44 41 45 42 49 36 48 39 52 49 47 36 39 39 41 41 48 52 94
+basalt mistral5: RAM expert tier: 43.03 GiB CUDA-pinned through host VMM
+basalt mistral5: warning: RAM expert tier: 2 of 29 layers not pinned, locked: none (kept pageable)
+basalt mistral5: RAM expert tier 46.2 GiB (512 of 512 experts per layer) loaded in 20.1 s
+basalt mistral5: VRAM expert tier seed: 1479 of 1479 copy slots filled from the 512 experts a layer held in RAM
+basalt: expert pool: 23 active workers (measured 15: 9.540 ms/GB, 23: 8.705 ms/GB)
+basalt serve: prompt 39 tokens = 0 reused + 39 read in 188 ms (207.6 tok/s), net read in 188 ms (207.6 tok/s), 1200 generated in 13322 ms (90.1 tok/s), drafts accepted 488 of 912, 1 checkpoints
+basalt serve: decode expert cache hit rate: 23.1% (84938 hits / 367166 lookups)
+basalt serve: prompt 97 tokens = 0 reused + 97 read in 386 ms (251.3 tok/s), net read in 382 ms (253.7 tok/s), 7447 generated in 31196 ms (238.7 tok/s), drafts accepted 7008 of 7123, 1 checkpoints
+basalt serve: decode expert cache hit rate: 12.7% (100769 hits / 793534 lookups)
+basalt serve: prompt 22 tokens = 0 reused + 22 read in 105 ms (209.5 tok/s), net read in 87 ms (252.5 tok/s), 1006 generated in 9347 ms (107.6 tok/s), drafts accepted 394 of 710, 1 checkpoints
+basalt serve: decode expert cache hit rate: 38.7% (108839 hits / 280960 lookups)
+basalt mistral5: TIER final: 1456823 lookups: 20.4% VRAM, 0.0% second card, 0.0% bus copy, 79.6% CPU (file 0.0%); promoted 0, dropped 0, bus 50%/50%
+basalt mistral5: TIER final: the CPU pool's batches: 4079605 MB in 38703.5 ms, 105.4 GB/s
+
+== frozenA2 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 408 MiB
+6DECCD1BCBA2684577F400229F738D058C887BEA94349E9493A76B7FAE41E644
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   |  92 |     58.9 |      1.36 |
+| tg struct | 240 |     98.6 |     16.36 |
+| tg prose  | 109 |     57.0 |      1.14 |
+  run 1 conv    91.9 tok/s, 1200 tokens
+  run 1 struct  239.6 tok/s, 7447 tokens
+  run 1 prose   108.8 tok/s, 1006 tokens
+basalt mistral5: expert homes of 512 per layer: main card 0, second card 0, RAM 512, file 0; main card copies 51 (6043 MiB free as the tier opened)
+basalt mistral5: VRAM expert tier 4.60 GiB, 51 of 512 experts per layer (10%); CPU pool 23 workers
+basalt mistral5: VRAM expert tier copies by layer (the model's weights): 70 70 70 63 67 64 50 48 54 41 44 41 45 42 49 36 48 39 52 49 47 36 39 39 41 41 48 52 94
+basalt mistral5: RAM expert tier: 43.03 GiB CUDA-pinned through host VMM
+basalt mistral5: warning: RAM expert tier: 2 of 29 layers not pinned, locked: none (kept pageable)
+basalt mistral5: RAM expert tier 46.2 GiB (512 of 512 experts per layer) loaded in 19.8 s
+basalt mistral5: VRAM expert tier seed: 1479 of 1479 copy slots filled from the 512 experts a layer held in RAM
+basalt: expert pool: 23 active workers (measured 15: 9.297 ms/GB, 23: 8.583 ms/GB)
+basalt serve: prompt 39 tokens = 0 reused + 39 read in 197 ms (198.2 tok/s), net read in 197 ms (198.2 tok/s), 1200 generated in 13082 ms (91.7 tok/s), drafts accepted 534 of 906, 1 checkpoints
+basalt serve: decode expert cache hit rate: 20.2% (71734 hits / 354293 lookups)
+basalt serve: prompt 97 tokens = 0 reused + 97 read in 372 ms (260.9 tok/s), net read in 367 ms (263.9 tok/s), 7447 generated in 31095 ms (239.5 tok/s), drafts accepted 7013 of 7115, 1 checkpoints
+basalt serve: decode expert cache hit rate: 12.7% (100621 hits / 790181 lookups)
+basalt serve: prompt 22 tokens = 0 reused + 22 read in 101 ms (218.1 tok/s), net read in 88 ms (250.4 tok/s), 1006 generated in 9260 ms (108.6 tok/s), drafts accepted 397 of 696, 1 checkpoints
+basalt serve: decode expert cache hit rate: 38.8% (107855 hits / 277995 lookups)
+basalt mistral5: TIER final: 1437829 lookups: 19.7% VRAM, 0.0% second card, 0.0% bus copy, 80.3% CPU (file 0.0%); promoted 0, dropped 0, bus 50%/50%
+basalt mistral5: TIER final: the CPU pool's batches: 4062696 MB in 38584.1 ms, 105.3 GB/s
+
+== normalA1 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 408 MiB
+6DECCD1BCBA2684577F400229F738D058C887BEA94349E9493A76B7FAE41E644
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 106 |     55.8 |      1.36 |
+| tg struct | 388 |     97.7 |     16.45 |
+| tg prose  | 114 |     54.5 |      1.26 |
+  run 1 conv    106.0 tok/s, 1200 tokens
+  run 1 struct  387.9 tok/s, 7442 tokens
+  run 1 prose   113.9 tok/s, 976 tokens
+basalt mistral5: expert homes of 512 per layer: main card 0, second card 0, RAM 512, file 0; main card copies 51 (6043 MiB free as the tier opened)
+basalt mistral5: VRAM expert tier 4.60 GiB, 51 of 512 experts per layer (10%); CPU pool 23 workers
+basalt mistral5: VRAM expert tier copies by layer (the model's weights): 70 70 70 63 67 64 50 48 54 41 44 41 45 42 49 36 48 39 52 49 47 36 39 39 41 41 48 52 94
+basalt mistral5: RAM expert tier: 43.03 GiB CUDA-pinned through host VMM
+basalt mistral5: warning: RAM expert tier: 2 of 29 layers not pinned, locked: none (kept pageable)
+basalt mistral5: RAM expert tier 46.2 GiB (512 of 512 experts per layer) loaded in 19.9 s
+basalt mistral5: VRAM expert tier seed: 1479 of 1479 copy slots filled from the 512 experts a layer held in RAM
+basalt: expert pool: 23 active workers (measured 15: 10.245 ms/GB, 23: 9.461 ms/GB)
+basalt serve: prompt 39 tokens = 0 reused + 39 read in 260 ms (149.9 tok/s), net read in 260 ms (149.9 tok/s), 1200 generated in 11375 ms (105.5 tok/s), drafts accepted 517 of 927, 1 checkpoints
+basalt serve: decode expert cache hit rate: 47.9% (172308 hits / 359526 lookups)
+basalt serve: prompt 97 tokens = 0 reused + 97 read in 439 ms (221.0 tok/s), net read in 435 ms (223.1 tok/s), 7442 generated in 19202 ms (387.6 tok/s), drafts accepted 7007 of 7171, 1 checkpoints
+basalt serve: decode expert cache hit rate: 44.5% (355003 hits / 798171 lookups)
+basalt serve: prompt 22 tokens = 0 reused + 22 read in 115 ms (191.5 tok/s), net read in 100 ms (219.2 tok/s), 976 generated in 8582 ms (113.7 tok/s), drafts accepted 397 of 728, 1 checkpoints
+basalt serve: decode expert cache hit rate: 59.7% (163430 hits / 273738 lookups)
+basalt mistral5: TIER final: 1446106 lookups: 47.9% VRAM, 0.0% second card, 0.0% bus copy, 52.1% CPU (file 0.0%); promoted 16275, dropped 0, bus 50%/50%
+basalt mistral5: TIER final: the CPU pool's batches: 2595621 MB in 23655.6 ms, 109.7 GB/s
+
+== normalB1 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 408 MiB
+49416D79F9D2684F47265AB453ABA4EA042760ACD07C9E08E8918061E001A1E7
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 111 |     56.4 |      1.49 |
+| tg struct | 395 |     97.8 |     17.10 |
+| tg prose  | 116 |     54.7 |      1.36 |
+  run 1 conv    111.0 tok/s, 1200 tokens
+  run 1 struct  394.9 tok/s, 7447 tokens
+  run 1 prose   115.8 tok/s, 1200 tokens
+basalt mistral5: expert homes of 512 per layer: main card 0, second card 0, RAM 512, file 0; main card copies 51 (6043 MiB free as the tier opened)
+basalt mistral5: VRAM expert tier 4.60 GiB, 51 of 512 experts per layer (10%); CPU pool 23 workers
+basalt mistral5: VRAM expert tier copies by layer (the model's weights): 70 70 70 63 67 64 50 48 54 41 44 41 45 42 49 36 48 39 52 49 47 36 39 39 41 41 48 52 94
+basalt mistral5: RAM expert tier: 43.03 GiB CUDA-pinned through host VMM
+basalt mistral5: warning: RAM expert tier: 2 of 29 layers not pinned, locked: none (kept pageable)
+basalt mistral5: RAM expert tier 46.2 GiB (512 of 512 experts per layer) loaded in 20.0 s
+basalt mistral5: VRAM expert tier seed: 1479 of 1479 copy slots filled from the 512 experts a layer held in RAM
+basalt: expert pool: 23 active workers (measured 15: 10.323 ms/GB, 23: 9.476 ms/GB)
+basalt serve: prompt 39 tokens = 0 reused + 39 read in 252 ms (154.6 tok/s), net read in 252 ms (154.6 tok/s), 1200 generated in 10865 ms (110.4 tok/s), drafts accepted 548 of 972, 1 checkpoints
+basalt serve: decode expert cache hit rate: 49.1% (175980 hits / 358239 lookups)
+basalt serve: prompt 97 tokens = 0 reused + 97 read in 401 ms (242.2 tok/s), net read in 397 ms (244.4 tok/s), 7447 generated in 18871 ms (394.6 tok/s), drafts accepted 7028 of 7184, 1 checkpoints
+basalt serve: decode expert cache hit rate: 44.4% (351872 hits / 792734 lookups)
+basalt serve: prompt 22 tokens = 0 reused + 22 read in 119 ms (185.6 tok/s), net read in 102 ms (216.7 tok/s), 1200 generated in 10378 ms (115.6 tok/s), drafts accepted 513 of 938, 1 checkpoints
+basalt serve: decode expert cache hit rate: 58.3% (197706 hits / 338955 lookups)
+basalt mistral5: TIER final: 1505205 lookups: 48.4% VRAM, 0.0% second card, 0.0% bus copy, 51.6% CPU (file 0.0%); promoted 16931, dropped 0, bus 50%/50%
+basalt mistral5: TIER final: the CPU pool's batches: 2680176 MB in 24109.2 ms, 111.2 GB/s
+
+== normalB2 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 402 MiB
+49416D79F9D2684F47265AB453ABA4EA042760ACD07C9E08E8918061E001A1E7
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 109 |     59.4 |      1.33 |
+| tg struct | 387 |     98.3 |     16.85 |
+| tg prose  | 116 |     55.2 |      1.32 |
+  run 1 conv    109.2 tok/s, 1200 tokens
+  run 1 struct  386.9 tok/s, 7447 tokens
+  run 1 prose   116.5 tok/s, 1101 tokens
+basalt mistral5: expert homes of 512 per layer: main card 0, second card 0, RAM 512, file 0; main card copies 51 (6043 MiB free as the tier opened)
+basalt mistral5: VRAM expert tier 4.60 GiB, 51 of 512 experts per layer (10%); CPU pool 23 workers
+basalt mistral5: VRAM expert tier copies by layer (the model's weights): 70 70 70 63 67 64 50 48 54 41 44 41 45 42 49 36 48 39 52 49 47 36 39 39 41 41 48 52 94
+basalt mistral5: RAM expert tier: 43.03 GiB CUDA-pinned through host VMM
+basalt mistral5: warning: RAM expert tier: 2 of 29 layers not pinned, locked: none (kept pageable)
+basalt mistral5: RAM expert tier 46.2 GiB (512 of 512 experts per layer) loaded in 19.9 s
+basalt mistral5: VRAM expert tier seed: 1479 of 1479 copy slots filled from the 512 experts a layer held in RAM
+basalt: expert pool: 23 active workers (measured 15: 10.383 ms/GB, 23: 9.527 ms/GB)
+basalt serve: prompt 39 tokens = 0 reused + 39 read in 254 ms (153.6 tok/s), net read in 254 ms (153.6 tok/s), 1200 generated in 11040 ms (108.7 tok/s), drafts accepted 529 of 891, 1 checkpoints
+basalt serve: decode expert cache hit rate: 48.2% (167895 hits / 348323 lookups)
+basalt serve: prompt 97 tokens = 0 reused + 97 read in 427 ms (227.1 tok/s), net read in 424 ms (228.9 tok/s), 7447 generated in 19263 ms (386.6 tok/s), drafts accepted 7024 of 7146, 1 checkpoints
+basalt serve: decode expert cache hit rate: 44.2% (349174 hits / 789756 lookups)
+basalt serve: prompt 22 tokens = 0 reused + 22 read in 114 ms (192.4 tok/s), net read in 100 ms (219.7 tok/s), 1101 generated in 9465 ms (116.3 tok/s), drafts accepted 464 of 840, 1 checkpoints
+basalt serve: decode expert cache hit rate: 60.0% (185609 hits / 309135 lookups)
+basalt mistral5: TIER final: 1462152 lookups: 48.3% VRAM, 0.0% second card, 0.0% bus copy, 51.7% CPU (file 0.0%); promoted 16290, dropped 0, bus 50%/50%
+basalt mistral5: TIER final: the CPU pool's batches: 2611207 MB in 23986.4 ms, 108.9 GB/s
+
+== normalA2 ==
+name, power.limit [W], memory.used [MiB]
+NVIDIA GeForce RTX 4070 SUPER, 242.00 W, 387 MiB
+6DECCD1BCBA2684577F400229F738D058C887BEA94349E9493A76B7FAE41E644
+basalt-bench  build e36858324d  power limit 242 W
+| test      | t/s | accept % | draft len |
+| --------- | --: | -------: | --------: |
+| tg conv   | 103 |     53.5 |      1.18 |
+| tg struct | 374 |     97.6 |     15.68 |
+| tg prose  | 115 |     54.8 |      1.24 |
+  run 1 conv    102.6 tok/s, 1200 tokens
+  run 1 struct  373.7 tok/s, 7887 tokens
+  run 1 prose   114.7 tok/s, 1200 tokens
+basalt mistral5: expert homes of 512 per layer: main card 0, second card 0, RAM 512, file 0; main card copies 51 (6043 MiB free as the tier opened)
+basalt mistral5: VRAM expert tier 4.60 GiB, 51 of 512 experts per layer (10%); CPU pool 23 workers
+basalt mistral5: VRAM expert tier copies by layer (the model's weights): 70 70 70 63 67 64 50 48 54 41 44 41 45 42 49 36 48 39 52 49 47 36 39 39 41 41 48 52 94
+basalt mistral5: RAM expert tier: 43.03 GiB CUDA-pinned through host VMM
+basalt mistral5: warning: RAM expert tier: 2 of 29 layers not pinned, locked: none (kept pageable)
+basalt mistral5: RAM expert tier 46.2 GiB (512 of 512 experts per layer) loaded in 20.0 s
+basalt mistral5: VRAM expert tier seed: 1479 of 1479 copy slots filled from the 512 experts a layer held in RAM
+basalt: expert pool: 23 active workers (measured 15: 10.525 ms/GB, 23: 9.692 ms/GB)
+basalt serve: prompt 39 tokens = 0 reused + 39 read in 251 ms (155.3 tok/s), net read in 251 ms (155.3 tok/s), 1200 generated in 11751 ms (102.1 tok/s), drafts accepted 463 of 866, 1 checkpoints
+basalt serve: decode expert cache hit rate: 48.4% (175700 hits / 362702 lookups)
+basalt serve: prompt 97 tokens = 0 reused + 97 read in 428 ms (226.9 tok/s), net read in 424 ms (228.6 tok/s), 7887 generated in 21119 ms (373.5 tok/s), drafts accepted 7404 of 7588, 1 checkpoints
+basalt serve: decode expert cache hit rate: 44.4% (384805 hits / 866408 lookups)
+basalt serve: prompt 22 tokens = 0 reused + 22 read in 117 ms (188.8 tok/s), net read in 102 ms (214.7 tok/s), 1200 generated in 10477 ms (114.5 tok/s), drafts accepted 485 of 885, 1 checkpoints
+basalt serve: decode expert cache hit rate: 61.1% (205893 hits / 337000 lookups)
+basalt mistral5: TIER final: 1581047 lookups: 48.7% VRAM, 0.0% second card, 0.0% bus copy, 51.3% CPU (file 0.0%); promoted 17296, dropped 0, bus 50%/50%
+basalt mistral5: TIER final: the CPU pool's batches: 2798792 MB in 25776.1 ms, 108.6 GB/s
+
+== CTest selection ==
+ 11/215 Test #546: pool_stress ..........................   Passed   23.17 sec
+ 43/215 Test #548: pool_native_test .....................   Passed   19.66 sec
+ 89/215 Test #219: moe_mxfp8_tile_parity ................   Passed    5.73 sec
+115/215 Test #454: moe_mxfp8_test .......................   Passed    2.99 sec
+135/215 Test #165: file_expert_source_test ..............   Passed    0.56 sec
+136/215 Test #544: mxfp8_cpu_rows_test ..................   Passed    2.00 sec
+142/215 Test #547: pool_shared_test .....................   Passed    1.89 sec
+175/215 Test #504: dec_moe_parity_a3b_mxfp8 .............   Passed    1.56 sec
+197/215 Test #166: expert_source_reads_test .............   Passed    0.21 sec
+209/215 Test #543: mxfp4_cpu_rows_test ..................   Passed    0.49 sec
+100% tests passed, 0 tests failed out of 215
+	 49 - mistral5_peer_exchange_parity (Skipped)
+	 64 - mistral5_tp2_parity (Skipped)
+	149 - session_copy_parity (Skipped)
+	271 - hc_fp8_mix_parity (Skipped)
+	277 - mid_chain_parity_a3b (Skipped)
+	280 - qsa_mid_parity (Skipped)
+== session_copy_parity with the Mistral pack ==
+PASS mistral5 positions=33 image=0: checkpoint and cells identical; 25 greedy/logit rows and batch continuation identical; max |d_logprob|=0 (full log-softmax reference)
+PASS mistral5 positions=1025 image=0: checkpoint and cells identical; 25 greedy/logit rows and batch continuation identical; max |d_logprob|=0 (full log-softmax reference)
