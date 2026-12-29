@@ -46,6 +46,9 @@ const BTLock = (function () {
       clearTimeout(resize);
       resize = setTimeout(() => { if (shown) lockTerrain(host.querySelector("canvas")); }, 150);
     });
+    if (typeof BTBar !== "undefined" && typeof BTBar.onThemeChange === "function") {
+      BTBar.onThemeChange(() => { if (shown && host) lockTerrain(host.querySelector("canvas")); });
+    }
   }
   // a language switch while the panel is up: the same panel in the new words, with the typed key and the focus kept
   BTI18N.onChange(() => {

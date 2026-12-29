@@ -98,7 +98,32 @@ const BTBar = (function () {
     dots: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></g></svg>`,
     restart: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 13.4a7.8 7.8 0 1 1-1.9-6.7L20 9M20 4.2V9h-4.8"/></svg>`,
     down: `<svg class="ic dn" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>`,
+    sun: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>`,
+    moon: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`,
   };
+
+  /* ---- dual theme (dark default for low-glare side-monitor telemetry, optional light workbench) ---- */
+  const THEME_KEY = "basalt-theme";
+  const themeListeners = [];
+  function readTheme() {
+    const root = typeof document !== "undefined" && document.documentElement;
+    const attr = root && typeof root.getAttribute === "function" ? root.getAttribute("data-theme") : null;
+    if (attr === "light" || attr === "dark") return attr;
+    try { const s = typeof localStorage !== "undefined" ? localStorage.getItem(THEME_KEY) : null; if (s === "light" || s === "dark") return s; } catch (_) {}
+    return "dark";
+  }
+  let theme = readTheme();
+  function setTheme(next) {
+    if (next !== "light" && next !== "dark") return;
+    theme = next;
+    const root = typeof document !== "undefined" && document.documentElement;
+    if (root && typeof root.setAttribute === "function") root.setAttribute("data-theme", next);
+    try { if (typeof localStorage !== "undefined") localStorage.setItem(THEME_KEY, next); } catch (_) {}
+    last = "";
+    render();
+    for (const fn of themeListeners) { try { fn(next); } catch (_) {} }
+  }
+  function onThemeChange(fn) { themeListeners.push(fn); }
 
   let top = null, page = "console", M = null, locked = false, seen = false, lastName = "", last = "";
   let restart = 0;       // since when the config file on disk waits for a restart; 0: it does not
@@ -281,8 +306,20 @@ const BTBar = (function () {
     return pp(" r sm", `<button type="button" class="mi" data-k="s:best" data-act="best"${can ? "" : ` disabled title="${esc(t("topbar.shareNeeds"))}"`}><span class="tx">${esc(t("topbar.bestSession"))}</span></button>`
       + `<button type="button" class="mi" data-k="s:bench" data-act="bench"><span class="tx">${esc(t("topbar.bench"))}</span></button>`, t("topbar.share"));
   }
+  function brandMark() {
+    return `<a class="brand" href="./" data-view="console" data-k="brand">`
+      + `<img src="web/mark.svg" alt="" width="28" height="28">`
+      + `<span class="wordmark">Basalt</span>`
+      + `<span class="arch-badge" aria-hidden="true">RTX 40<span>·</span>sm_89</span></a>`;
+  }
+  function themeBtn() {
+    const isLight = theme === "light";
+    const tip = t(isLight ? "topbar.themeDark" : "topbar.themeLight");
+    const lab = t(isLight ? "topbar.dark" : "topbar.light");
+    return `<button type="button" class="theme-btn" data-k="theme" data-act="theme" title="${esc(tip)}" aria-label="${esc(tip)}">${isLight ? ICO.moon : ICO.sun}<span>${esc(lab)}</span></button>`;
+  }
   function markup() {
-    if (locked && !M) return `<a class="brand" href="./" data-view="console" data-k="brand"><span class="wordmark">Basalt for RTX 40-Series</span></a>${verTag()}<span class="sep"></span><span class="locked">${esc(t("ui.locked"))}</span>`;
+    if (locked && !M) return `${brandMark()}${verTag()}<span class="sep"></span><span class="locked">${esc(t("ui.locked"))}</span><span class="grow"></span><div class="tools">${themeBtn()}</div>`;
     const v = view();
     if (v.name) lastName = v.name;
     const nm = v.name || (v.off ? lastName : "");
@@ -298,10 +335,10 @@ const BTBar = (function () {
     const icon = (k, label, svg, attrs, cls = "") => `<button type="button" class="tb${cls}" data-k="${k}" ${attrs} title="${esc(label)}" aria-label="${esc(label)}">${svg}</button>`;
     const menu = (k, label, svg, pop) => `<div class="dd"${open === k ? " data-open" : ""}>${icon(k, label, svg, `data-dd="${k}" aria-haspopup="menu" aria-expanded="${open === k}"`)}${open === k ? pop(v) : ""}</div>`;
     const chatOpen = typeof BTChat !== "undefined" && !!BTChat && BTChat.isOpen();
-    return `<a class="brand" href="./" data-view="console" data-k="brand"><span class="wordmark">Basalt for RTX 40-Series</span></a>${verTag()}<span class="sep"></span>`
+    return `${brandMark()}${verTag()}<span class="sep"></span>`
       + `<nav class="nav" aria-label="${esc(t("topbar.pages"))}"><a href="./" data-view="console"${cur("console")}>${esc(t("topbar.console"))}</a><a href="api-monitor" data-view="requests"${cur("requests")}>${esc(t("topbar.requests"))}${n}</a></nav>`
       + `<span class="grow"></span><div class="dd model"${open === "model" ? " data-open" : ""}>${modelBtn}${open === "model" ? modelPop(v) : ""}</div><span class="sep"></span>`
-      + `<div class="tools">${icon("chat", t("topbar.chat"), ICO.chat, `data-act="chat" aria-expanded="${chatOpen}" aria-controls="chat"`)}${menu("share", t("topbar.share"), ICO.share, sharePop)}`
+      + `<div class="tools">${themeBtn()}${icon("chat", t("topbar.chat"), ICO.chat, `data-act="chat" aria-expanded="${chatOpen}" aria-controls="chat"`)}${menu("share", t("topbar.share"), ICO.share, sharePop)}`
       + (restart ? icon("restart", t("topbar.restart"), ICO.restart, 'data-act="config" aria-haspopup="dialog"', Date.now() - restart < 500 ? " rs in" : " rs") : "")
       + `${icon("config", t("cfg.title"), ICO.cog, 'data-act="config" aria-haspopup="dialog"')}${menu("more", t("topbar.menu"), ICO.dots, morePop)}</div>`;
   }
@@ -355,6 +392,7 @@ const BTBar = (function () {
       if (b && b.version) copyText(buildText(b)).then(ok => { if (!ok) return; copiedBuild = true; render(); clearTimeout(buildCopyTimer); buildCopyTimer = setTimeout(() => { copiedBuild = false; render(); }, 1500); });
     }
     else if (a === "buddy") { BTBuddy.hide(!BTBuddy.hidden()); open = null; render(); }
+    else if (a === "theme") { setTheme(theme === "light" ? "dark" : "light"); }
     else if (a === "chat") { open = null; render(); BTChat.toggle(); }
     else if (a === "config") { open = null; render(); BTConfig.open(); }
     else if (a === "best") { const d = shareData(); if (d) { open = null; render(); BTShare.open(d); } }
@@ -404,5 +442,5 @@ const BTBar = (function () {
     const m = (M.models || []).find(x => x.status.value === "loaded" && !x.asleep);
     return m ? m.id : (M.engine || {}).model || "";
   }
-  return { init, update, setPage, rig, follow, control, model, snapshot: () => M, copy: copyText, refresh: () => render(), settle, rowView, state: () => ({ pending, failed: failed && { ...failed, text: `${ACT()[failed.path][1]}: ${failed.message}` } }) };
+  return { init, update, setPage, rig, follow, control, model, snapshot: () => M, copy: copyText, refresh: () => render(), settle, rowView, theme: () => theme, setTheme, onThemeChange, state: () => ({ pending, failed: failed && { ...failed, text: `${ACT()[failed.path][1]}: ${failed.message}` } }) };
 })();

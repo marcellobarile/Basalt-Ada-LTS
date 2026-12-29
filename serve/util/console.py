@@ -16,14 +16,14 @@ ANSI = {"secondary": "\x1b[90m", "value": "\x1b[39m", "accent": "\x1b[1;96m", "o
 
 # Semantic colors from web/app.css. Keep ordinary values on the terminal's foreground.
 TRUECOLOR = {
-    "accent": "\x1b[1;38;2;255;122;61m",
-    "ok": "\x1b[1;38;2;163;184;75m",
-    "warn": "\x1b[1;38;2;233;195;65m",
-    "err": "\x1b[1;38;2;217;58;91m",
-    "dim": "\x1b[38;2;126;137;147m",
-    "secondary": "\x1b[38;2;167;176;184m",
-    "value": "\x1b[38;2;233;236;238m",
-    "label": "\x1b[1;38;2;233;236;238m",
+    "accent": "\x1b[1;38;2;45;212;168m",
+    "ok": "\x1b[1;38;2;45;212;168m",
+    "warn": "\x1b[1;38;2;234;179;8m",
+    "err": "\x1b[1;38;2;240;82;110m",
+    "dim": "\x1b[38;2;114;131;154m",
+    "secondary": "\x1b[38;2;154;168;188m",
+    "value": "\x1b[38;2;237;242;247m",
+    "label": "\x1b[1;38;2;237;242;247m",
 }
 
 _SERVER = "[server]"

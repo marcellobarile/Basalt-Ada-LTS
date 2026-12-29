@@ -4,25 +4,23 @@
    clean. The card is always English: it is an image to post, and the canvas fonts are Geist's Latin subset.
    BTShare.open({ model, dec, pre, gpu, cpu, build }) draws the best card from topbar.js; with bench (bench.js's result) it draws the Bench card, and again adds a Run again button.
    Both cards have a second look, Salty's (drawSalty); Switch style flips between the two. */
-const BRAND = "Basalt for RTX 40-Series";
+const BRAND = "Basalt-RTX40";
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function makeNoise(seed){const r=mulberry(seed),P=[];for(let i=0;i<256*256;i++)P.push(r());
  const g=(x,y)=>P[((y&255)<<8)|(x&255)],sm=t=>t*t*(3-2*t);
  const v=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),fx=sm(x-xi),fy=sm(y-yi);
   return (g(xi,yi)*(1-fx)+g(xi+1,yi)*fx)*(1-fy)+(g(xi,yi+1)*(1-fx)+g(xi+1,yi+1)*fx)*fy};
  return(x,y)=>{let a=0,amp=.5,f=1;for(let o=0;o<5;o++){a+=amp*v(x*f,y*f);f*=2;amp*=.5}return a/.97}}
-const ramp=t=>{ // 0..1 : deep ember -> ember -> hot yellow
- const st=[[0,[184,64,26]],[.5,[242,102,43]],[1,[255,181,71]]];
+const ramp=(t,light)=>{ // 0..1 : jade -> cobalt -> copper
+ const st=light?[[0,[11,122,98]],[.55,[37,88,184]],[1,[200,74,27]]]:[[0,[45,212,168]],[.55,[107,155,255]],[1,[242,107,58]]];
  for(let i=1;i<st.length;i++)if(t<=st[i][0]){const a=st[i-1],b=st[i],u=(t-a[0])/(b[0]-a[0]);return a[1].map((c,k)=>Math.round(c+(b[1][k]-c)*u))}
  return st[2][1]};
 const ST=[null,[[3,2]],[[2,1]],[[3,1]],[[0,1]],[[3,0],[2,1]],[[0,2]],[[3,0]],[[3,0]],[[0,2]],[[0,1],[3,2]],[[0,1]],[[3,1]],[[2,1]],[[3,2]],null];
-/* The contour terrain, one copy for the Share card and the locked screen: a fresh noise field with an elongated ridge, contour lines
-   (grey, then ember on the high ones) faded by opt.fade(x,y,hot) in 0..1, a base fill and a balanced grain. c is the canvas, W x H the
-   layout size (the backing store is W*dpr), opt.ridge = [cx0,cxSpan,cy0,cySpan] in 0..1 of the canvas. */
+/* The contour terrain for the locked screen: adapts cleanly to dark obsidian and light mineral stone themes. */
 function drawTerrain(c,W,H,dpr,opt){
  c.width=W*dpr;c.height=H*dpr;const x=c.getContext("2d");x.direction="ltr";x.scale(dpr,dpr);
- x.fillStyle="#090B0D";x.fillRect(0,0,W,H);
- // a new terrain each time: the noise and the ridge's place and angle
+ const light=!!opt.light;
+ x.fillStyle=light?"#F2F1EC":"#0B0F17";x.fillRect(0,0,W,H);
  const sd=(Math.random()*4294967296)>>>0,rr=mulberry(sd^0x9e3779b9),[c0,cs,y0,ys]=opt.ridge,cx=c0+cs*rr(),cy=y0+ys*rr(),an=(rr()-.5)*.6,ca=Math.cos(.64+an),sa=Math.sin(.64+an);
  const nz=makeNoise(sd),CS=6,gw=Math.ceil(W/CS)+2,gh=Math.ceil(H/CS)+2,F=new Float32Array(gw*gh),asp=W/H/1.9;
  for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){
@@ -45,61 +43,121 @@ function drawTerrain(c,W,H,dpr,opt){
   for(const[p,q]of segs){
    const fade=opt.fade(p[0],p[1],hot);
    x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);
-   if(hot){const u=(t-.66)/.34,[r,g,b]=ramp(u);x.strokeStyle=`rgba(${r},${g},${b},${(.55+.4*u)*fade})`;x.lineWidth=1.7}
-   else{const g=Math.round(70+60*t);x.strokeStyle=`rgba(${g-8},${g+4},${g+16},${(.28+.35*t)*fade})`;x.lineWidth=1.1}
+   if(hot){const u=(t-.66)/.34,[r,g,b]=ramp(u,light);x.strokeStyle=`rgba(${r},${g},${b},${(.48+.38*u)*fade})`;x.lineWidth=1.6}
+   else if(light){const g=Math.round(165-40*t);x.strokeStyle=`rgba(${g},${g-2},${g-8},${(.24+.28*t)*fade})`;x.lineWidth=1.1}
+   else{const g=Math.round(62+56*t);x.strokeStyle=`rgba(${g-6},${g+8},${g+26},${(.26+.34*t)*fade})`;x.lineWidth=1.1}
    x.stroke()}}
- // fine grain: each pixel black or white with equal chance, so it adds texture without lifting the base
- const gc=document.createElement("canvas");gc.width=W;gc.height=H;const gx=gc.getContext("2d"),im=gx.createImageData(W,H),r=mulberry(7);
- for(let i=0;i<W*H;i++){const v=r()<.5?0:255;im.data[i*4]=v;im.data[i*4+1]=v;im.data[i*4+2]=v;im.data[i*4+3]=9}
- gx.putImageData(im,0,0);x.drawImage(gc,0,0,W,H);
 }
 const smooth=(a,b,t)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*(3-2*t)};
-// the Share card's terrain: the ridge kept in the right half, clear of the text; the grey lines fade toward the left
-const cardTerrain=c=>drawTerrain(c,1200,630,1,{ridge:[.79,.09,.38,.24],fade:(px,py,hot)=>hot?1:.22+.78*smooth(380,820,px)});
-// the locked screen's backdrop, full size: the ridge toward the lower right, lines quiet toward the middle and at half strength
+// the locked screen's backdrop, full size: follows the active dark or light theme
 function lockTerrain(c){
+ if(!c)return;
  const W=c.clientWidth,H=c.clientHeight;
- drawTerrain(c,W,H,2,{ridge:[.82,.08,.70,.14],fade:(px,py)=>(.15+.85*smooth(.55,1.25,Math.hypot((px-W/2)/(W*.30),(py-H*.46)/(H*.30))))*.5});
+ const light=typeof BTBar!=="undefined"&&typeof BTBar.theme==="function"&&BTBar.theme()==="light";
+ drawTerrain(c,W,H,2,{light,ridge:[.82,.08,.70,.14],fade:(px,py)=>(.18+.82*smooth(.55,1.25,Math.hypot((px-W/2)/(W*.30),(py-H*.46)/(H*.30))))*.55});
+}
+/* Ada Lithograph card chrome shared by drawBench and drawBest: obsidian ground, top spectral datum bar, kept hexagonal mark,
+   RTX 40 sm_89 badge, and right-wing hexagonal strata die field. */
+function drawLithoChrome(x, W, H, seedIn, d) {
+ x.direction = "ltr";
+ x.fillStyle = "#0B0F17";
+ x.fillRect(0, 0, W, H);
+ const topGrad = x.createLinearGradient(0, 0, W, 0);
+ topGrad.addColorStop(0, "#2DD4A8");
+ topGrad.addColorStop(0.6, "#6B9BFF");
+ topGrad.addColorStop(1, "#F26B3A");
+ x.fillStyle = topGrad;
+ x.fillRect(0, 0, W, 5);
+
+ x.strokeStyle = "#1F2A3C";
+ x.lineWidth = 1;
+ x.beginPath(); x.moveTo(710, 48); x.lineTo(710, H - 72); x.stroke();
+
+ // right-wing hexagonal strata matrix
+ const drawHex = (hx, hy, hr, fill, stroke) => {
+  x.beginPath();
+  for (let k = 0; k < 6; k++) {
+   const a = Math.PI / 3 * k - Math.PI / 2, px = hx + Math.cos(a) * hr, py = hy + Math.sin(a) * hr;
+   k === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
+  }
+  x.closePath();
+  if (fill) { x.fillStyle = fill; x.fill(); }
+  if (stroke) { x.strokeStyle = stroke; x.lineWidth = 1.2; x.stroke(); }
+ };
+ const r2 = mulberry(seedIn || 8901);
+ for (let row = 0; row < 15; row++) {
+  for (let col = 0; col < 12; col++) {
+   const cx = 758 + col * 33 + (row % 2 ? 16.5 : 0), cy = 92 + row * 28.5, u = r2();
+   if (u > 0.87) drawHex(cx, cy, 13.5, "rgba(242,107,58,0.88)");
+   else if (u > 0.50) drawHex(cx, cy, 13.5, "rgba(45,212,168,0.46)");
+   else if (u > 0.28) drawHex(cx, cy, 13.5, "rgba(107,155,255,0.20)");
+   else drawHex(cx, cy, 13.5, null, "rgba(100,116,139,0.42)");
+  }
+ }
+ x.fillStyle = "#8696AC";
+ x.font = '400 12.5px "Geist Mono"';
+ x.textBaseline = "alphabetic";
+ x.fillText("ADA LOVELACE  \u00b7  3-TIER EXPERT STRATA", 746, 532);
+
+ // kept Basalt hexagonal mark + wordmark + RTX 40 sm_89 badge
+ const L = 68;
+ x.fillStyle = "#121720";
+ x.beginPath(); x.roundRect(L, 68, 48, 48, 10); x.fill();
+ const mx = L + 24, my = 92, mr = 6.2;
+ [[11.7, 0, "#2C353E"], [5.85, 10.1, "#222A31"], [-5.85, 10.1, "#2C353E"],
+  [-11.7, 0, "#222A31"], [-5.85, -10.1, "#3A4550"], [5.85, -10.1, "#2C353E"]].forEach(([ox, oy, c]) => drawHex(mx + ox, my + oy, mr, c));
+ drawHex(mx, my, mr, "#F2662B");
+
+ x.fillStyle = "#EDF2F7";
+ x.font = '700 46px Geist';
+ x.fillText("Basalt", L + 64, 109);
+
+ x.fillStyle = "#151E2E";
+ x.fillRect(L + 220, 75, 152, 34);
+ x.strokeStyle = "#2DD4A8";
+ x.lineWidth = 1;
+ x.strokeRect(L + 220, 75, 152, 34);
+ x.fillStyle = "#2DD4A8";
+ x.font = '600 15.5px "Geist Mono"';
+ x.fillText("RTX 40 \u00b7 sm_89", L + 232, 97);
+
+ // footer rule + metadata
+ x.strokeStyle = "#1F2A3C";
+ x.beginPath(); x.moveTo(L, 560); x.lineTo(W - L, 560); x.stroke();
+ x.font = '400 15px "Geist Mono"';
+ x.fillStyle = "#8696AC";
+ x.fillText(d.build ? `${d.date}  \u00b7  ${d.build}` : d.date, L, 592);
+ x.textAlign = "right";
+ x.fillText("Basalt-RTX40", W - L, 592);
+ x.textAlign = "left";
 }
 function drawBench(c,d){
- const W=1200,H=630,x=c.getContext("2d");x.direction="ltr";
- cardTerrain(c);
- const L=72;
- x.fillStyle="#E9ECEE";x.textBaseline="alphabetic";
- fit(x,BRAND,700,66,"Geist",W-L-40);x.fillText(BRAND,L,118);
- x.font='500 36px Geist';x.fillStyle="#E9ECEE";x.fillText(d.model,L,196);
- x.font='500 22px Geist';x.fillStyle="#A7B0B8";if(d.gpu)x.fillText(d.gpu,L,232);
+ const W=1200,H=630,x=c.getContext("2d"),L=68;
+ drawLithoChrome(x,W,H,0x4070^String(d.model||"").length*31,d);
+ fit(x,d.model,600,32,"Geist",600);x.fillStyle="#EDF2F7";x.fillText(d.model,L,184);
+ x.font='400 19px "Geist Mono"';x.fillStyle="#9AA8BC";if(d.gpu)x.fillText(d.gpu,L,220);
  const n=(v,dp)=>v==null?"-":v.toLocaleString("en-US",{minimumFractionDigits:dp,maximumFractionDigits:dp});
- const rows=[["conv","Conversation"],["struct","Structured JSON"],["prose","Prose"],["prefill","Prefill (16K)"]];
- rows.forEach(([id,label],i)=>{
-  const r=d.bench.rows[id],y=318+i*56;if(!r)return;
-  // one size per row: label, the number right-aligned in one column, the unit
-  x.font='500 24px Geist';x.fillStyle="#A7B0B8";x.fillText(label,L,y);
-  x.font='500 24px "Geist Mono"';x.fillStyle="#E9ECEE";x.textAlign="right";x.fillText(n(r.tps,id==="prefill"?0:1),L+390,y);x.textAlign="left";
-  x.font='400 24px "Geist Mono"';x.fillStyle="#7E8993";x.fillText("tok/s",L+404,y);});
- x.fillStyle="rgba(46,56,66,.9)";x.fillRect(L,560,W-2*L,1);
- x.font='400 16px "Geist Mono"';x.fillStyle="#7E8993";x.fillText(d.build?`${d.date}  \u00b7  ${d.build}`:d.date,L,592);
- x.textAlign="right";x.fillText("basaltllm.com",W-L,592);x.textAlign="left";
+ const rows=[["conv","Conversation","#EDF2F7"],["struct","Structured JSON","#2DD4A8"],["prose","Prose","#EDF2F7"],["prefill","Prefill (16K)","#6B9BFF"]];
+ rows.forEach(([id,label,col],i)=>{
+  const r=d.bench.rows[id],y=304+i*58;if(!r)return;
+  x.strokeStyle="#1A2436";x.beginPath();x.moveTo(L,y-34);x.lineTo(664,y-34);x.stroke();
+  x.font='500 22px Geist';x.fillStyle="#9AA8BC";x.fillText(label,L,y);
+  x.font='600 26px "Geist Mono"';x.fillStyle=col;x.textAlign="right";x.fillText(n(r.tps,id==="prefill"?0:1),580,y);x.textAlign="left";
+  x.font='400 18px "Geist Mono"';x.fillStyle="#8696AC";x.fillText("tok/s",594,y);});
 }
 
 function drawBest(c,d){
- const W=1200,H=630,x=c.getContext("2d");x.direction="ltr";
- cardTerrain(c);
- // text (left zone)
- const L=72;
- x.fillStyle="#E9ECEE";x.textBaseline="alphabetic";
- fit(x,BRAND,700,66,"Geist",W-L-40);x.fillText(BRAND,L,118);x.fillStyle="#E9ECEE";
- x.font='500 40px Geist';x.fillStyle="#E9ECEE";x.fillText(d.model,L,214);
- const stat=(sx,label,val)=>{x.font='500 13px "Geist Mono"';x.fillStyle="#7E8993";x.fillText(label.toUpperCase().split("").join(String.fromCharCode(8202)),sx,318);
-  x.font='500 84px "Geist Mono"';x.fillStyle="#E9ECEE";x.fillText(val,sx,398);
-  const w=x.measureText(val).width;x.font='400 18px "Geist Mono"';x.fillStyle="#7E8993";x.fillText("tok/s",sx+w+12,398)};
- stat(L,"Best decode",d.dec == null ? "-" : d.dec.toLocaleString("en-US"));
- stat(L+450,"Best prefill",d.pre == null ? "-" : d.pre.toLocaleString("en-US"));
- x.font='500 24px Geist';x.fillStyle="#A7B0B8";if(d.gpu)x.fillText(d.gpu,L,488);
- x.font='400 18px "Geist Mono"';x.fillStyle="#7E8993";if(d.cpu)x.fillText(d.cpu,L,522);
- x.fillStyle="rgba(46,56,66,.9)";x.fillRect(L,560,W-2*L,1);
- x.font='400 16px "Geist Mono"';x.fillStyle="#7E8993";x.fillText(d.build?`${d.date}  \u00b7  ${d.build}`:d.date,L,592);
- x.textAlign="right";x.fillText("basaltllm.com",W-L,592);x.textAlign="left";
+ const W=1200,H=630,x=c.getContext("2d"),L=68;
+ drawLithoChrome(x,W,H,0x4080^String(d.model||"").length*53,d);
+ fit(x,d.model,600,34,"Geist",600);x.fillStyle="#EDF2F7";x.fillText(d.model,L,190);
+ const stat=(sx,label,val,col)=>{
+  x.font='600 12.5px "Geist Mono"';x.fillStyle="#8696AC";x.fillText(spaced(label),sx,294);
+  x.font='600 68px "Geist Mono"';x.fillStyle=col;x.fillText(val,sx,364);
+  const w=x.measureText(val).width;x.font='400 17px "Geist Mono"';x.fillStyle="#8696AC";x.fillText("tok/s",sx+w+10,364)};
+ stat(L,"Best decode",d.dec == null ? "-" : d.dec.toLocaleString("en-US"),"#2DD4A8");
+ stat(L+320,"Best prefill",d.pre == null ? "-" : d.pre.toLocaleString("en-US"),"#6B9BFF");
+ x.font='500 21px Geist';x.fillStyle="#9AA8BC";if(d.gpu)x.fillText(d.gpu,L,468);
+ x.font='400 16px "Geist Mono"';x.fillStyle="#8696AC";if(d.cpu)x.fillText(d.cpu,L,502);
 }
 
 /* The playful Bench card, the Switch style button's other look: Salty on a trading card, one of six poses at random. Basalt colours

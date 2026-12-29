@@ -47,18 +47,19 @@ function lines(a, y, W = 100) {
 const poly = (pts, attrs) => `<polyline points="${pts.join(" ")}" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round" ${attrs}/>`;
 const area = (pts, fill) => `<polygon points="${pts[0].split(",")[0]},100 ${pts.join(" ")} ${pts[pts.length - 1].split(",")[0]},100" fill="${fill}"/>`;
 const baseLine = `<line x1="0" y1="100" x2="100" y2="100" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+const midLine = `<line x1="0" y1="50" x2="100" y2="50" stroke="var(--line-soft)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
 function spark(a, max) {
   const segs = lines(a, v => 100 - Math.min(v, max) / max * 96 - 2);
   return `<div class="spark"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${baseLine}`
-    + segs.map(p => area(p, "rgba(154,164,173,.08)") + poly(p, `stroke="var(--fg-2)" stroke-width="1.4"`)).join("") + `</svg></div>`;
+    + segs.map(p => area(p, "var(--cobalt-soft)") + poly(p, `stroke="var(--cobalt)" stroke-width="1.4"`)).join("") + `</svg></div>`;
 }
-// a hero chart: one 60 s line with its fill, and the top of the axis as the only tick
+// a hero chart: one 60 s line with its fill, mid datum line, and the top of the axis as the tick
 // `shown`: the number above the chart, so an idle chart's axis is not smaller than its headline
 function miniChart(a, color, fill, shown) {
   const max = nice(Math.max(40, num(shown) ? shown : 0, ...a.filter(num)));
   const y = v => 100 - 3 - Math.min(v, max) / max * 90;
-  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" data-max="${max}">${baseLine}`
-    + lines(a, y).map(p => area(p, fill) + poly(p, `stroke="${color}" stroke-width="1.6"`)).join("") + `</svg><span class="tk">${tick(max)}</span>`;
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" data-max="${max}">${midLine}${baseLine}`
+    + lines(a, y).map(p => area(p, fill) + poly(p, `stroke="${color}" stroke-width="1.8"`)).join("") + `</svg><span class="tk">${tick(max)}</span>`;
 }
 // hover on a hero chart: a guide line, a dot and "412 tok/s · 23 s ago" at the sample under the pointer (mouse or touch). The
 // chart is redrawn on every poll, so the pointer's position is kept on the container and the overlay is put back after each draw.
@@ -97,8 +98,8 @@ const dur = ms => !num(ms) || ms <= 0 ? "-" : ms < 60000 ? BTI18N.t('ui.seconds'
 // the conversation cache, only when something is cached and a model is up
 const cached = (conv, live) => !["unloaded", "asleep", "loading"].includes(live.state) && conv && num(conv.parked) && conv.parked > 0;
 const usd = v => !num(v) || v === 0 ? "$0" : v < 0.01 ? `$${v.toFixed(4)}` : v < 1 ? `$${v.toFixed(3)}` : v < 100 ? `$${v.toFixed(2)}` : `$${fmt(v, 2)}`;
-/* ---- the heat scale: 0..400 tok/s and up; only the colour of the live decode and prefill numbers uses it ---- */
-const HEAT = [[0, [42, 51, 60]], [.30, [90, 42, 30]], [.48, [184, 64, 26]], [.64, [242, 102, 43]], [.82, [255, 181, 71]], [1, [255, 241, 214]]];
+/* ---- the heat scale: copper-ember ramp for routed hot experts and peak bursts ---- */
+const HEAT = [[0, [28, 78, 74]], [.30, [138, 61, 34]], [.48, [200, 74, 27]], [.68, [242, 107, 58]], [.86, [255, 181, 71]], [1, [255, 241, 214]]];
 function heatAt(t) {
   t = clamp(t, 0, 1);
   const i = HEAT.findIndex(s => s[0] >= t), b = HEAT[Math.max(1, i)], a = HEAT[Math.max(0, i - 1)];

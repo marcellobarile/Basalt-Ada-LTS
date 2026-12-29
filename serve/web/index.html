@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="web/apple-touch-icon.png" sizes="180x180">
 <link rel="preload" href="fonts/geist-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-mono-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{var t=localStorage.getItem("basalt-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(_){}</script>
 <link rel="stylesheet" href="web/app.css">
 <link rel="stylesheet" href="web/buddy.css">
 <link rel="stylesheet" href="web/config.css">
@@ -57,13 +58,13 @@
     </div>
     <div class="col pc">
       <div class="k" id="pre-k" data-i18n="static.main.prefill">Prefill</div>
-      <div class="hd"><div class="v mid" id="pre-v">-</div><div class="sub" id="pre-sub"></div></div>
+      <div class="hd"><div class="v mid" id="pre-v">-</div><div class="sub" id="pre-sub"></div><div class="pre-bar" id="pre-bar" hidden></div></div>
       <div class="ch big" id="pre-chart"></div>
     </div>
     <div class="none" id="none" hidden></div>
     <div class="col exp">
       <div class="k" id="exp-h" data-i18n="static.main.experts">Experts</div>
-      <div class="hd"><div class="v mid" id="exp-v">-</div><div class="sub leg" id="exp-leg"></div></div>
+      <div class="hd"><div class="v mid" id="exp-v">-</div><div class="sub leg" id="exp-leg"></div><div class="strata-bar" id="exp-strata" hidden></div></div>
       <div class="mapw"><div class="map" id="exp-map"></div><div class="key" id="exp-key"></div></div>
     </div>
   </section>
@@ -73,6 +74,7 @@
     <nav class="tabs" aria-label="Details" data-i18n-aria-label="static.main.details">
       <div id="tabs" role="tablist"></div>
       <span class="grow"></span>
+      <div class="gpu-vitals" id="gpu-vitals" hidden></div>
       <div class="tog" id="lfilter" role="group" aria-label="Log level" data-i18n-aria-label="static.main.logLevel" hidden>
         <button type="button" data-f="all" aria-pressed="true" data-i18n="static.main.all">All</button><span aria-hidden="true">·</span><button type="button" data-f="warn" aria-pressed="false" data-i18n="static.main.warnings">Warnings</button>
       </div>
