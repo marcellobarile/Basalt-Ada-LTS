@@ -10,7 +10,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Root = $PSScriptRoot,
+    [string]$Root = '',
     [switch]$KeepCache,
     [switch]$KeepVenv,
     [switch]$KeepLibs,
@@ -46,6 +46,15 @@ To remove the installation folder completely after uninstalling, delete the dire
     exit 0
 }
 
+if ([string]::IsNullOrWhiteSpace($Root)) {
+    if (-not [string]::IsNullOrWhiteSpace($PSScriptRoot)) {
+        $Root = $PSScriptRoot
+    } elseif ($MyInvocation.MyCommand.Path) {
+        $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+    } else {
+        $Root = (Get-Location).Path
+    }
+}
 $Root = (Resolve-Path -LiteralPath $Root).Path
 $BinDir = Join-Path $Root 'bin'
 $VenvDir = Join-Path $Root '.venv'

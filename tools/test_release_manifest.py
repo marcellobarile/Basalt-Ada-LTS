@@ -199,10 +199,13 @@ def test_install_ps1_copies_local_cublas_into_bin(tmp_path):
     (fake_cuda / "bin" / "x64" / "cublasLt64_13.dll").write_bytes(b"cublasLt-test")
     install_root = tmp_path / "install"
     install_root.mkdir()
+    copied_script = install_root / "install.ps1"
+    shutil.copy2(script, copied_script)
     env = dict(os.environ, CUDA_PATH=str(fake_cuda))
+    # Run without -Root to verify default $PSScriptRoot resolution under Windows PowerShell 5.1 + [CmdletBinding()]
     run = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
-         "-Root", str(install_root), "-SkipFfmpeg", "-SkipUv", "-SkipDoctor"],
+        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(copied_script),
+         "-SkipFfmpeg", "-SkipUv", "-SkipDoctor"],
         env=env, capture_output=True, text=True, check=False,
     )
     assert run.returncode == 0, run.stdout + "\n" + run.stderr
@@ -232,6 +235,8 @@ def test_uninstall_ps1_removes_runtime_and_preserves_user_data(tmp_path):
 
     install_root = tmp_path / "install"
     (install_root / "bin").mkdir(parents=True)
+    copied_script = install_root / "uninstall.ps1"
+    shutil.copy2(script, copied_script)
     (install_root / ".venv").mkdir()
     (install_root / ".venv" / "pyvenv.cfg").write_text("home = test\n")
     (install_root / "models").mkdir()
@@ -247,9 +252,9 @@ def test_uninstall_ps1_removes_runtime_and_preserves_user_data(tmp_path):
     (cache_dir / "engine.log").write_text("log\n")
 
     env = dict(os.environ, USERPROFILE=str(fake_home))
+    # Run without -Root to verify default $PSScriptRoot resolution under Windows PowerShell 5.1 + [CmdletBinding()]
     dry = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
-         "-Root", str(install_root), "-DryRun"],
+        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(copied_script), "-DryRun"],
         env=env, capture_output=True, text=True, check=False,
     )
     assert dry.returncode == 0 and "Dry run complete" in dry.stdout, dry.stdout + "\n" + dry.stderr
@@ -258,8 +263,7 @@ def test_uninstall_ps1_removes_runtime_and_preserves_user_data(tmp_path):
     assert cache_dir.exists()
 
     run = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
-         "-Root", str(install_root), "-Yes"],
+        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(copied_script), "-Yes"],
         env=env, capture_output=True, text=True, check=False,
     )
     assert run.returncode == 0, run.stdout + "\n" + run.stderr

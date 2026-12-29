@@ -8,7 +8,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Root = $PSScriptRoot,
+    [string]$Root = '',
     [string]$CudaVersion = '13.0.2',
     [switch]$Force,
     [switch]$SkipFfmpeg,
@@ -45,6 +45,15 @@ try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 }
 
+if ([string]::IsNullOrWhiteSpace($Root)) {
+    if (-not [string]::IsNullOrWhiteSpace($PSScriptRoot)) {
+        $Root = $PSScriptRoot
+    } elseif ($MyInvocation.MyCommand.Path) {
+        $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+    } else {
+        $Root = (Get-Location).Path
+    }
+}
 $Root = (Resolve-Path -LiteralPath $Root).Path
 $BinDir = Join-Path $Root 'bin'
 if (-not (Test-Path -LiteralPath $BinDir)) {
@@ -276,11 +285,14 @@ function Install-Ffmpeg {
 function Resolve-Uv {
     $cmd = Get-Command 'uv' -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
-    $paths = @(
-        (Join-Path $env:USERPROFILE '.local\bin\uv.exe'),
-        (Join-Path $env:USERPROFILE '.cargo\bin\uv.exe'),
-        (Join-Path $env:LOCALAPPDATA 'uv\uv.exe')
-    )
+    $paths = New-Object System.Collections.Generic.List[string]
+    if ($env:USERPROFILE) {
+        $paths.Add((Join-Path $env:USERPROFILE '.local\bin\uv.exe'))
+        $paths.Add((Join-Path $env:USERPROFILE '.cargo\bin\uv.exe'))
+    }
+    if ($env:LOCALAPPDATA) {
+        $paths.Add((Join-Path $env:LOCALAPPDATA 'uv\uv.exe'))
+    }
     foreach ($p in $paths) {
         if ($p -and (Test-Path -LiteralPath $p)) {
             $dir = Split-Path -Parent $p
