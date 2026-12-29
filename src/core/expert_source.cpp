@@ -681,6 +681,9 @@ void FileExpertSource::advise_cpu(int64_t layer, const int32_t* ids, int64_t n) 
     if (ids == nullptr || n <= 0 || !basalt::platform::read_ahead_enabled()) return;
     std::lock_guard<std::mutex> wg(advise_mu_);
     if (base_ == nullptr) return;
+    // Avoid waking the file worker when every routed miss already has a RAM copy.
+    while (n > 0 && resident_blob(layer, ids[n - 1]) != nullptr) --n;
+    if (n == 0) return;
     if (!advise_worker_) advise_worker_.reset(new AdviseWorker(this));
     AdviseWorker& w = *advise_worker_;
     {

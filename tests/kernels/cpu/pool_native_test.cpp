@@ -4,7 +4,7 @@
 //
 // `run_split_multi_native` cuts a layer's experts into row ranges and hands them to the workers; whatever the
 // cut, every output row must be bitwise what one thread computes alone (the gate/up rows, the intermediate's
-// quantization, the down rows).  The check runs the formats of the i-quant and NVFP4 packs on random blobs, 1 to 130
+// quantization, the down rows).  The check runs the i-quant, NVFP4 and MXFP8 formats on random blobs, 1 to 130
 // experts (more than the pool's buffers too), 1 to 8 tokens per expert, at several active worker counts, with a
 // pause longer than the workers' spin in the middle, and fails on the first differing word or untouched output.
 // `--bench` prints the time and rate of one layer of 15 experts.
@@ -70,7 +70,10 @@ void fill_blob(uint8_t* p, const cpu::NativeFmt& f, uint64_t seed) {
         const size_t bs = ggml_type_size((ggml_type) type);
         for (size_t b = 0; b + bs <= len; b += bs) {
             const uint16_t d = (uint16_t) (0x2800 + (p[off + b] & 0xff));
-            if (type == GGML_TYPE_IQ1_M) {
+            if (type == GGML_TYPE_MXFP8) {
+                // Four UE8M0 scales per 128 weights. Keep the intermediate finite.
+                for (int k = 0; k < 4; ++k) p[off + b + k] = (uint8_t) (112 + (p[off + b + k] & 3));
+            } else if (type == GGML_TYPE_IQ1_M) {
                 uint16_t sc[4];
                 std::memcpy(sc, p + off + b + bs - 8, 8);
                 for (int k = 0; k < 4; ++k) sc[k] = (uint16_t) ((sc[k] & 0x0fffu) | (((d >> (4 * k)) & 0xfu) << 12));
@@ -138,7 +141,8 @@ int main(int argc, char** argv) {
         return 77;
     }
     std::vector<Format> formats;
-    for (auto g : {std::pair<int, int>{22, 20}, {18, 20}, {21, 20}, {23, 20}, {22, 42}, {21, 42}, {42, 20}, {42, 42}, {40, 40}}) {
+    for (auto g : {std::pair<int, int>{22, 20}, {18, 20}, {21, 20}, {23, 20}, {22, 42}, {21, 42}, {42, 20}, {42, 42},
+                   {40, 40}, {GGML_TYPE_MXFP8, GGML_TYPE_MXFP8}}) {
         Format fm;
         fm.gu = g.first;
         fm.d = g.second;

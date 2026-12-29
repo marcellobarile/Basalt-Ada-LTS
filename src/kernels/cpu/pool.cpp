@@ -481,7 +481,11 @@ void ExpertPool::drain(int id, uint32_t epoch) {
                 native_gu_range(e, r0, r1, which);
                 gu_rows_done(e, r0, r1, which);
             } else {
-                const int k = (int) i - n * pg, e = k / pd, part = k % pd;
+                const int k = (int) i - n * pg;
+                // On hybrid CPUs, leave the short MXFP8 cuts of all experts for the end of the
+                // layer. Otherwise a slow core can claim a large cut of the last expert too late.
+                const bool by_part = topo_.is_hybrid && mx8_gu_on_ && nfmt_->d_type == GGML_TYPE_MXFP8;
+                const int e = by_part ? k % n : k / pd, part = by_part ? k / n : k % pd;
                 const int r0 = part_row_gran(part, pd, (int) nfmt_->n_embd, fused_d_gran_);
                 const int r1 = part_row_gran(part + 1, pd, (int) nfmt_->n_embd, fused_d_gran_);
                 // every gate/up task is claimed before any down task, so this waits only for tasks already running;
