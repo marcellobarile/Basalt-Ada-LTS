@@ -614,17 +614,11 @@ bool Verifier::init(const WeightTable& wt, const ModelGeometry& g, SessionState&
                 basalt::kernels::mid_chain_ready((int) g.n_embd, wqkv->native_type, wg->native_type, wout->native_type);
         }
     }
-    if (!basalt::kernels::gdn_commit_lazy_none(commit_ctl_) ||
-        cudaStreamCreateWithFlags(&lz_s_, cudaStreamNonBlocking) != cudaSuccess ||
-        cudaEventCreateWithFlags(&lz_fork_, cudaEventDisableTiming) != cudaSuccess ||
-        cudaEventCreateWithFlags(&lz_join_, cudaEventDisableTiming) != cudaSuccess) {
+    if (!basalt::kernels::gdn_commit_lazy_none(commit_ctl_)) {
         err = "verify: lazy commit stream create failed";
         return false;
     }
-    if (!lazy_dev && (cudaStreamCreateWithFlags(&l2a_s_, cudaStreamNonBlocking) != cudaSuccess ||
-                      cudaEventCreateWithFlags(&l2a_fork_, cudaEventDisableTiming) != cudaSuccess ||
-                      cudaEventCreateWithFlags(&l2a_join_, cudaEventDisableTiming) != cudaSuccess)) {
-        err = "verify: L2 read-ahead stream create failed";
+    if (!init_lazy_gdn_streams(lazy_dev, lz_s_, lz_fork_, lz_join_, l2a_s_, l2a_fork_, l2a_join_, err)) {
         return false;
     }
     *(volatile uint32_t*) h_pend_ = 0;

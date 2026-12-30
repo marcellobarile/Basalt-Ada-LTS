@@ -168,4 +168,27 @@ inline bool batch_gdn_in_place(int64_t n_embd) { return n_embd == 2048; }
 void dense_proj(int bit, int type, const void* w, const void* xq, float* y, int n_in, int n_out, int n, void* s);
 double card_bandwidth(int dev);
 
+// Create the lazy-commit stream/events on CC 9.0+ (lazy_dev) or the post-MoE L2 read-ahead
+// stream/events below CC 9.0. Keeping lz_s null on sm_89 keeps Verifier::lazy_on() false so
+// gdn_commit_lazy does not contend with the MoE tail.
+inline bool init_lazy_gdn_streams(bool lazy_dev, cudaStream_t& lz_s, cudaEvent_t& lz_fork, cudaEvent_t& lz_join,
+                                  cudaStream_t& l2a_s, cudaEvent_t& l2a_fork, cudaEvent_t& l2a_join, std::string& err) {
+    if (lazy_dev) {
+        if (cudaStreamCreateWithFlags(&lz_s, cudaStreamNonBlocking) != cudaSuccess ||
+            cudaEventCreateWithFlags(&lz_fork, cudaEventDisableTiming) != cudaSuccess ||
+            cudaEventCreateWithFlags(&lz_join, cudaEventDisableTiming) != cudaSuccess) {
+            err = "verify: lazy commit stream create failed";
+            return false;
+        }
+        return true;
+    }
+    if (cudaStreamCreateWithFlags(&l2a_s, cudaStreamNonBlocking) != cudaSuccess ||
+        cudaEventCreateWithFlags(&l2a_fork, cudaEventDisableTiming) != cudaSuccess ||
+        cudaEventCreateWithFlags(&l2a_join, cudaEventDisableTiming) != cudaSuccess) {
+        err = "verify: L2 read-ahead stream create failed";
+        return false;
+    }
+    return true;
+}
+
 }  // namespace basalt::core::verify_detail
