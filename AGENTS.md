@@ -16,6 +16,7 @@ Anthropic-compatible API is in `serve/`.
 - **No amends, no force-pushes.** Always make new commits.
 - **PR merges.** Use rebase and merge so commit messages keep their titles (prefer rebase and merge for larger commits; squash is fine for smaller commits).
 - **Keep changes public-ready.** Do not publish or push changes without maintainer approval.
+- **Benchmark every release.** Before publishing a release, run `tools/release_bench.py` on Ada (`sm_89`) against the previous release (`A1, B1, B2, A2` ABBA order) and include the Markdown comparison table in the release notes. Investigate any throughput drop over 3% or draft-acceptance drop over 2 percentage points before publishing.
 - **Don't write tools nobody asked for.**
 
 ## Where things live
