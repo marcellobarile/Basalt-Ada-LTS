@@ -66,6 +66,7 @@ MODEL_PATHS = frozenset({
 # Routes that mutate server/model state: require JSON + same-origin (or trusted origin) before reading any body
 OWN_PAGE_ROUTES = {
     "/api/monitor/clear": "the request monitor can be cleared",
+    "/api/monitor/capture": "token capture can be changed",
     "/sleep": "the model can be put to sleep or woken",
     "/wake": "the model can be put to sleep or woken",
     "/pause": "the server can be paused and resumed",
@@ -107,6 +108,7 @@ V1_V1_ALIASES = {"/v1/v1/messages": "/v1/messages", "/v1/v1/messages/count_token
 WEB_PATHS = frozenset({
     "", "/api-monitor", "/status",
     "/api/state/stream", "/api/logs", "/api/logs/stream", "/api/monitor", "/api/monitor/clear",
+    "/api/monitor/capture",
     "/api/pricing", "/api/totals-reset", "/api/docs/search", "/api/docs/read", "/api/salty/config",
     "/api/salty/propose", "/api/salty/save", *CONFIG_ROUTES,
     "/load", "/unload", "/sleep", "/wake", "/pause", "/models/load", "/models/unload",
@@ -463,7 +465,7 @@ def make_handler(target: Service | Router, surface=None, web_port=None, api_scri
                     return
                 q = parse_qs(urlsplit(self.path).query)
                 rid = (q.get("id") or [None])[0]
-                data = gather(router.services, rid)
+                data = gather(router.services, rid, inspect=q.get("inspect") == ["1"])
                 if rid is not None and data is None:
                     return self._json(404, {"error": {"message": "request not found"}})
                 return self._json(200, data)
@@ -563,8 +565,16 @@ def make_handler(target: Service | Router, surface=None, web_port=None, api_scri
             if path == "/shutdown" and not shared.api_key and not loopback_request(self.client_address, self.headers):
                 self._json(403, {"error": {"message": "/shutdown needs the configured API key unless the request comes from this machine (loopback)"}})
                 return
-            if path in ("/unload", "/load", "/api/monitor/clear") and not self._control_body():
+            if path in ("/unload", "/load", "/api/monitor/clear", "/api/monitor/capture") and not self._control_body():
                 return
+            if path == "/api/monitor/capture":
+                enabled = parse_qs(urlsplit(self.path).query).get("enabled")
+                if enabled not in (["0"], ["1"]):
+                    return self._json(400, {"error": {"message": "Set enabled to 0 or 1."}})
+                for svc in router.services:
+                    with svc.monitor.lock:
+                        svc.monitor.capture_enabled = enabled == ["1"]
+                return self._json(200, {"capture": enabled == ["1"]})
             if path == "/api/monitor/clear":
                 return self._json(200, clear_monitor(router.services))
             if path == "/unload":                            # unload between requests

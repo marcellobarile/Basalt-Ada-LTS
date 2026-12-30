@@ -34,6 +34,7 @@
 <script defer src="web/marked.js"></script>
 <script defer src="web/buddy-art.js"></script>
 <script defer src="web/buddy.js"></script>
+<script defer src="web/inspector.js"></script>
 <script defer src="web/chat.js"></script>
 <script defer src="web/config.js"></script>
 <script defer src="web/console-kit.js"></script>
@@ -104,6 +105,10 @@
         <span class="grow"></span>
         <button type="button" class="btn q sm" id="clear" data-i18n="static.monitor.clearAll">Clear all</button>
       </div>
+      <div class="mon-actions">
+        <button type="button" class="btn q sm" id="follow" aria-pressed="false" data-i18n="inspect.follow"></button>
+        <button type="button" class="btn q sm" id="capture" disabled aria-pressed="false" data-i18n="inspect.capture" data-i18n-title="inspect.cost"></button>
+      </div>
       <div class="mon-list" id="rows" role="listbox" aria-label="Requests" data-i18n-aria-label="static.monitor.requests"></div>
     </section>
 
@@ -112,7 +117,10 @@
       <div class="mon-page" id="sel" hidden>
         <div class="mon-col">
           <button type="button" class="mon-back" id="back" data-i18n="static.monitor.requests">Requests</button>
-          <div class="mon-kick" id="d-kick"></div>
+          <div class="mon-heading">
+            <div class="mon-kick" id="d-kick"></div>
+            <button type="button" id="open-inspection" data-inspect class="btn q sm" aria-expanded="false" aria-controls="request-inspect" data-i18n="inspect.title"></button>
+          </div>
           <nav class="tabs" aria-label="Request content" data-i18n-aria-label="static.monitor.requestContent">
             <div id="mtabs" role="tablist"></div>
             <span class="grow"></span>
@@ -124,6 +132,21 @@
         <dl class="mon-side" id="d-side"></dl>
       </div>
     </article>
+    <aside id="request-inspect" hidden data-i18n-aria-label="inspect.title">
+      <header><strong data-i18n="inspect.title"></strong><span class="source"></span>
+        <button type="button" class="btn q sm" id="close-inspection" data-i18n="chat.close"></button>
+      </header>
+      <div id="trace-body" hidden>
+        <h3 data-i18n="chat.thinking"></h3>
+        <div class="trace-text" id="trace-thinking" dir="auto" tabindex="0"></div>
+        <details class="trace-answer" id="trace-answer"><summary data-i18n="monitor.answer"></summary>
+          <div class="trace-text" id="trace-output" dir="auto" tabindex="0"></div>
+        </details>
+        <p id="trace-cut" data-i18n="monitor.read.cutShortNote" hidden></p>
+        <p class="empty"></p>
+        <div class="measure" hidden></div>
+      </div>
+    </aside>
   </div>
 </main>
 

@@ -13,6 +13,9 @@ import uuid
 from collections import deque
 
 RECORDS = 100                  # requests kept in memory, per model
+TRACE_REQUESTS = 8
+TRACE_TOKENS = 2048
+TRACE_TOP = 3
 CHARS = 131072                 # per field (input, output, reasoning, response, each tool call's arguments)
 TOOLS = 128                    # offered tools kept per request
 TOOL_PARAMS = 64               # parameters kept per tool
@@ -127,6 +130,7 @@ class Monitor:
     def __init__(self, svc):
         self.svc = svc
         self.records = deque(maxlen=RECORDS)
+        self.capture_enabled = False
         self.trace = threading.local()                  # .record: this request's record (thread per connection)
         self.lock = svc.status_lock
 
@@ -153,6 +157,10 @@ class Monitor:
                   "_clock": time.perf_counter(), "_cleared": False,
                   "_bufs": {"output": _TextBuf(), "reasoning": _TextBuf(), "calls": []}}
         with self.lock:
+            record["_capture"] = self.capture_enabled
+            if len(self.records) >= TRACE_REQUESTS:
+                self.records[-TRACE_REQUESTS].pop("_inspection", None)
+            record["_inspection"] = {}
             self.records.append(record)
         self.trace.record = record
         return record
@@ -230,6 +238,31 @@ class Monitor:
         self.trace.record = None
 
     # ------------------------------------------------------------------ capture
+    def inspection_top(self, requested):
+        """Only new requests inherit a switch change. Keep the client's requested
+        width separate from the engine width so all three APIs retain their wire format.
+        """
+        record = getattr(self.trace, "record", None)
+        if record is None:
+            return None
+        return max(TRACE_TOP, requested or 0) if record["_capture"] else requested
+
+    def inspect_token(self, channel, entry):
+        """Store only visible channels after parser retries and suppressed markup.
+        A snapshot copies the ring under the same lock as append and eviction.
+        """
+        if channel == "tool":
+            return
+        key = "reasoning_content" if channel == "reasoning" else "content"
+        with self.lock:
+            trace = self.trace.record.get("_inspection")
+            if trace is None:
+                return
+            if key not in trace:
+                trace[key] = {"total": 0, "rows": deque(maxlen=TRACE_TOKENS)}
+            trace[key]["total"] += 1
+            trace[key]["rows"].append({**entry, "top_logprobs": entry["top_logprobs"][:TRACE_TOP]})
+
     def capture(self, items, api: str):
         """Yield the API's chunks unchanged while recording them; `api` is "openai", "anthropic" or "responses"."""
         record = getattr(self.trace, "record", None)
@@ -446,13 +479,17 @@ class Monitor:
         with self.lock:
             return self._detail(record)
 
-    def snapshot(self, request_id: str | None = None):
+    def snapshot(self, request_id: str | None = None, inspect=False):
         """This model's records, newest first; with an id, that one record in full, or None."""
         with self.lock:
             if request_id:
                 for record in reversed(self.records):
                     if record["id"] == request_id:
-                        return self._detail(record)
+                        detail = self._detail(record)
+                        if inspect and record.get("_inspection"):
+                            detail["inspection"] = {key: {"total": v["total"], "rows": list(v["rows"])}
+                                                    for key, v in record["_inspection"].items()}
+                        return detail
                 return None
             in_flight = len(getattr(self.svc, "live_reqs", {}) or {})
             return {"requests": [self._summary(r) for r in reversed(self.records)], "in_flight": in_flight}
@@ -463,15 +500,15 @@ def clear(services) -> dict:
     return {"remaining": sum(svc.monitor.clear() for svc in services)}
 
 
-def gather(services, request_id: str | None = None):
+def gather(services, request_id: str | None = None, inspect=False):
     """The monitor's answer over every configured model: one list, newest first, each record naming its model."""
     if request_id:
         for svc in services:
-            found = svc.monitor.snapshot(request_id)
+            found = svc.monitor.snapshot(request_id, inspect)
             if found is not None:
                 return found
         return None
     parts = [svc.monitor.snapshot() for svc in services]
     requests = sorted((r for part in parts for r in part["requests"]), key=lambda r: r["started_at"], reverse=True)
-    return {"requests": requests,
+    return {"requests": requests, "capture": any(svc.monitor.capture_enabled for svc in services),
             "in_flight": sum(part["in_flight"] for part in parts), "capacity": RECORDS * len(services)}

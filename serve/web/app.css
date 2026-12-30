@@ -1049,6 +1049,63 @@ a.tot { color: inherit; text-decoration: none; }
 #chat .cin .btn { flex: none; height: 38px; min-height: 38px; padding: 0 16px; border-radius: var(--rad-sm); }
 #chat .btn.q { border-color: var(--line); color: var(--fg-2); }
 
+#chat [data-inspect] { color: var(--fg-2); min-height: 32px; }
+#chat [data-inspect]:is(:hover, [aria-expanded="true"]) { color: var(--accent); }
+:is(#inspect, #request-inspect) { position: absolute; inset-block: 0; inset-inline-end: 100%; width: 384px; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px 20px; background: var(--surface); border-inline: 1px solid var(--line); font: 400 13px/1.5 var(--font-sans); }
+:is(#inspect, #request-inspect) header, :is(#inspect, #request-inspect) .track { display: flex; align-items: center; gap: 14px; }
+:is(#inspect, #request-inspect) header { height: 46px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+:is(#inspect, #request-inspect) .source, :is(#inspect, #request-inspect) output { margin-inline-start: auto; color: var(--fg-2); font: 12px var(--font-mono); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+:is(#inspect, #request-inspect) p { margin: 6px 0 12px; color: var(--fg-2); }
+:is(#inspect, #request-inspect) .track button { color: var(--fg-2); font-weight: 550; min-height: 30px; text-transform: capitalize; }
+:is(#inspect, #request-inspect) .track button:disabled { opacity: .6; cursor: default; }
+:is(#inspect, #request-inspect) .track button[aria-pressed="true"] { color: var(--accent); text-decoration: underline; text-underline-offset: 6px; }
+:is(#inspect, #request-inspect) input { width: 100%; accent-color: var(--accent); margin: 10px 0; cursor: pointer; }
+:is(#inspect, #request-inspect) .tokens { display: flex; flex-wrap: wrap; gap: 3px; }
+:is(#inspect, #request-inspect) .tokens button { padding: 4px; background: var(--surface-alt); color: var(--fg); border-radius: var(--rad-sm); font: 13px/1.4 var(--font-mono); max-width: 100%; overflow-wrap: anywhere; }
+:is(#inspect, #request-inspect) .tokens button:hover { background: var(--raised); }
+:is(#inspect, #request-inspect) .tokens button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+:is(#inspect, #request-inspect) h3 { margin: 20px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); font: 600 14px/1.4 var(--font-sans); }
+:is(#inspect, #request-inspect) .distribution > div { display: grid; grid-template-columns: 16px minmax(0, 1fr) 32% 75px; align-items: center; gap: 6px; min-height: 30px; font: 12px var(--font-mono); }
+:is(#inspect, #request-inspect) code { overflow-wrap: anywhere; font: inherit; }
+:is(#inspect, #request-inspect) b, :is(#inspect, #request-inspect) small { color: var(--fg-2); }
+:is(#inspect, #request-inspect) small { grid-column: span 3; font: 12px var(--font-sans); }
+:is(#inspect, #request-inspect) .distribution strong { text-align: right; font-weight: 500; }
+:is(#inspect, #request-inspect) .distribution span, :is(#inspect, #request-inspect) i { display: block; height: 6px; background: var(--raised); }
+:is(#inspect, #request-inspect) i { background: var(--fg-2); }
+:is(#inspect, #request-inspect) .distribution > div:first-child { color: var(--accent); }
+:is(#inspect, #request-inspect) .distribution > div:first-child i { background: var(--accent); }
+:is(#inspect, #request-inspect) table { table-layout: fixed; border-collapse: separate; border-spacing: 3px; }
+:is(#inspect, #request-inspect) :is(th, td) { text-align: center; font: 12px var(--font-mono); padding: 8px 0; border: 0; }
+:is(#inspect, #request-inspect) th:first-child { width: 20px; }
+:is(#inspect, #request-inspect) .effect { color: var(--fg); margin-top: 12px; }
+:is(#inspect, #request-inspect) summary { color: var(--fg-2); font: 12px/2 var(--font-mono); cursor: pointer; }
+@media (max-width: 810px) {
+  #inspect { position: static; flex: 1; min-height: 0; width: 100%; border: 0; padding-top: 12px; }
+  #inspect header { display: none; }
+  #chat:has(#inspect:not([hidden])) :is(.clog, .sal, .bub) { display: none; }
+}
+.mon-actions, .mon-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mon-heading { justify-content: space-between; }
+.mon-actions button[aria-pressed="true"], .mon-heading button[aria-expanded="true"] { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+.mon:has(#request-inspect:not([hidden])) { grid-template-columns: minmax(260px, 23%) minmax(0, 1fr) 384px; }
+.mon:has(#request-inspect:not([hidden])) .mon-page { display: flex; flex-direction: column; gap: 20px; }
+.mon:has(#request-inspect:not([hidden])) .mon-side { position: static; align-self: stretch; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; }
+#request-inspect { position: static; min-height: 0; width: 100%; }
+#request-inspect header { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+#trace-body > h3 { margin: 0; padding: 0; border: 0; }
+#request-inspect .trace-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 34vh; overflow-y: auto; margin: 8px 0 16px; line-height: 1.65; }
+#trace-body:has(.measure[hidden]) #trace-thinking { max-height: 60vh; }
+#request-inspect .measure { border-top: 1px solid var(--line); padding-top: 12px; }
+#request-inspect .trace-answer { margin-bottom: 12px; }
+#request-inspect .trace-answer summary { font: 550 13px/2 var(--font-sans); text-transform: capitalize; }
+@media (max-width: 1150px) {
+  .mon:has(#request-inspect:not([hidden])) { grid-template-columns: minmax(240px, 32%) minmax(0, 1fr); }
+  .mon:has(#request-inspect:not([hidden])) .mon-read { display: none; }
+}
+@media (max-width: 760px) {
+  #request-inspect { position: fixed; inset: 0; z-index: 41; }
+}
+
 /* ---------- the Bench panel (bench.js) ---------- */
 .bnp { width: min(520px, calc(calc(100 * var(--vw)) - 40px)); padding: 20px 22px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad-md); outline: none; box-shadow: var(--shadow-pop); }
 .bnp .bh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }

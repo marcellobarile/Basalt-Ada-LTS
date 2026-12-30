@@ -25,6 +25,27 @@ def _monitor():
 
 
 class MonitorTest(unittest.TestCase):
+    def test_trace_is_bounded_and_expires_before_transcript(self):
+        from unittest.mock import patch
+        mon = _monitor()
+        with patch("serve.monitor.TRACE_TOKENS", 2), patch("serve.monitor.TRACE_REQUESTS", 2):
+            rec = mon.begin("/v1/messages", {})
+            mon.capture_enabled = True
+            self.assertIsNone(mon.inspection_top(None))
+            for value in "abc":
+                mon.inspect_token("reasoning", {"token": value, "top_logprobs": []})
+            mon.inspect_token("tool", {"token": "ignored", "top_logprobs": []})
+            mon.finish()
+            trace = mon.snapshot(rec["id"], inspect=True)["inspection"]
+            self.assertEqual(list(trace), ["reasoning_content"])
+            self.assertEqual(trace["reasoning_content"]["total"], 3)
+            self.assertEqual([x["token"] for x in trace["reasoning_content"]["rows"]], ["b", "c"])
+            for _ in range(2):
+                mon.begin("/v1/messages", {})
+                self.assertEqual(mon.inspection_top(None), 3)
+                mon.finish()
+            self.assertNotIn("inspection", mon.snapshot(rec["id"], inspect=True))
+
     def test_without_a_request_it_is_transparent(self):
         mon = _monitor()                                # no begin() on this thread: nothing to record into
         self.assertEqual(list(mon.capture(iter([{"choices": [{"delta": {"content": "hi"}}]}]), "openai")),
@@ -281,7 +302,7 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(detail["input"], record["input"])
         self.assertEqual(json.loads(detail["input"]), request)
 
-    def test_clear_endpoint_needs_the_key(self):
+    def test_monitor_controls_need_the_key(self):
         from pathlib import Path
 
         from serve.engine.mock import MockEngine
@@ -298,6 +319,14 @@ class MonitorTest(unittest.TestCase):
         httpd = serve(svc, port=0)
         url = f"http://127.0.0.1:{httpd.server_address[1]}/api/monitor/clear"
         try:
+            capture = url.replace("/clear", "/capture?enabled=1")
+            for headers, status in [({}, 401), ({"Authorization": "Bearer k3y", "Origin": "https://example.org"}, 403)]:
+                req = urllib.request.Request(capture, data=b"{}", headers={"Content-Type": "application/json", **headers})
+                with self.assertRaises(urllib.error.HTTPError) as denied:
+                    urllib.request.urlopen(req, timeout=10)
+                self.assertEqual(denied.exception.code, status)
+                denied.exception.close()
+                self.assertFalse(svc.monitor.capture_enabled)
             with self.assertRaises(urllib.error.HTTPError) as e:
                 urllib.request.urlopen(urllib.request.Request(url, data=b"{}", method="POST"), timeout=10)
             self.assertEqual(e.exception.code, 401)

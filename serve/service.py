@@ -69,6 +69,28 @@ class Service(ServiceLoad, ServiceStatus, ServicePrompt, ServiceRaw, ServiceStre
         (serve/api/logprobs.py). `on_taken` (a call, or None): run on the engine's first token, the moment it has
         the prompt and answers it. A progress line or a heartbeat is no evidence of that — the engine's PT line
         comes before it asks the KV pool for room — so a request that ends before a token never runs it."""
+        requested = (sampling or {}).get(LOGPROBS_KEY)
+        top = self.monitor.inspection_top(requested)
+        if top is not None and top != requested:
+            sampling = {**(sampling or {}), LOGPROBS_KEY: top}
+        events = self._generate(ids, thinking, tools, max_new, sampling, cancel, force, session,
+                                live, stream_tools, pin_session, on_taken)
+        if top is None:
+            yield from events
+            return
+        with contextlib.closing(events):
+            for kind, value in events:
+                if kind == "logprobs":
+                    channel, entry, index = value
+                    self.monitor.inspect_token(channel, entry)
+                    if requested is None:
+                        continue
+                    if requested < top:
+                        value = channel, {**entry, "top_logprobs": entry["top_logprobs"][:requested]}, index
+                yield kind, value
+
+    def _generate(self, ids, thinking, tools, max_new, sampling, cancel, force, session,
+                  live, stream_tools, pin_session, on_taken):
         if live is not None:
             live.thinking = bool(thinking)
         spec = (sampling or {}).get(GRAMMAR_KEY)

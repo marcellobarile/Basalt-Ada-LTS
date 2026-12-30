@@ -429,6 +429,50 @@ class Api(unittest.TestCase):
     start = test_parallel.ParallelService.start
     tearDown = test_parallel.ParallelService.tearDown
 
+    def monitor_request(self, suffix="", post=False):
+        req = urllib.request.Request(self.base + "/api/monitor" + suffix, data=b"{}" if post else None,
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.load(r)
+
+    def latest_inspection(self):
+        row = self.monitor_request()["requests"][0]
+        self.assertNotIn("inspection", row)
+        path = "?id=" + row["id"]
+        self.assertNotIn("inspection", self.monitor_request(path))
+        return self.monitor_request(path + "&inspect=1").get("inspection")
+
+    def test_external_inspection(self):
+        self.start(0)
+        self.assertFalse(self.monitor_request()["capture"])
+        self.post({})
+        self.assertIsNone(self.latest_inspection())
+        self.post({"logprobs": True, "top_logprobs": 2}, stream=True)
+        self.check_entries("ok, done.", self.latest_inspection()["content"]["rows"], 2)
+        self.monitor_request("/capture?enabled=1", True)
+        self.assertTrue(self.monitor_request()["capture"])
+        chunks = self.post({}, stream=True)
+        self.assertTrue(all("logprobs" not in c["choices"][0] for c in chunks))
+        self.check_entries("ok, done.", self.latest_inspection()["content"]["rows"], 3)
+        choice = self.post({"logprobs": True, "top_logprobs": 1})["choices"][0]
+        self.check_entries("ok, done.", choice["logprobs"]["content"], 1)
+        self.check_entries("ok, done.", self.latest_inspection()["content"]["rows"], 3)
+        self.monitor_request("/capture?enabled=0", True)
+        self.post({})
+        self.assertIsNone(self.latest_inspection())
+
+    def test_inspection_other_clients(self):
+        self.start(0)
+        self.monitor_request("/capture?enabled=1", True)
+        for path, body in [("responses", {"input": "hi", "reasoning": {"effort": "none"}}),
+                           ("messages", {"messages": [{"role": "user", "content": "hi"}], "max_tokens": 64})]:
+            req = urllib.request.Request(self.base + "/v1/" + path,
+                                         data=json.dumps({"model": "basalt", **body}).encode(),
+                                         headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                self.assertNotIn('"top_logprobs": [', r.read().decode())
+            self.assertTrue(self.latest_inspection()["content"]["rows"])
+
     def post(self, body, stream=False):
         body = {"model": "basalt", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 64,
                 "reasoning_effort": "none", "stream": stream, **body}

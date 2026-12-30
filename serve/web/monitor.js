@@ -8,6 +8,7 @@ const FOLD = 900;                      // turns longer than this many characters
 const apiKey = () => BTLock.key();
 let active = false;                    // shown: the only time the poll runs
 let picked = false;                    // the newest request opens once, on a wide screen
+let inspector, inspecting = false, following = false, capture = false, changing = false, traceId;
 let records = [], capacity = 0, inFlight = 0, selected = null, detail = null, view = "read", filter = "all";
 const unfolded = new Set();            // "id:turn" of folded turns the reader opened
 
@@ -211,8 +212,46 @@ function side(d) {
 
 function copyable(d) { return view === "input" ? d.input : view === "response" ? d.response : d.output || d.reasoning; }
 
+function drawInspection(d) {
+  if (!inspecting) return;
+  $("#trace-body").hidden = !d;
+  if (!d) {
+    inspector.reset();
+    return;
+  }
+  const fresh = traceId !== d.id;
+  traceId = d.id;
+  const thought = $("#trace-thinking");
+  const followText = fresh || thought.scrollHeight - thought.scrollTop - thought.clientHeight < 16;
+  const placeholder = live(d) && !d.output ? "monitor.read.waitingFirstToken" : "inspect.none";
+  const text = d.reasoning || BTI18N.t(placeholder);
+  if (thought.textContent !== text) thought.textContent = text;
+  if (followText) thought.scrollTop = fresh && !live(d) ? 0 : thought.scrollHeight;
+  $("#trace-answer").hidden = !d.output;
+  if (fresh) {
+    $("#trace-answer").open = !d.reasoning;
+    $("#request-inspect").scrollTop = 0;
+  }
+  if ($("#trace-output").textContent !== d.output) $("#trace-output").textContent = d.output || "";
+  $("#trace-cut").hidden = !d.reasoning_truncated && !d.output_truncated;
+  inspector.snapshot(d);
+}
+
+function toggleInspector() {
+  inspector ??= chatInspector($("#view-requests"), true);
+  inspecting = !inspecting;
+  inspector.toggle();
+  if (!inspecting) {
+    traceId = null;
+    return;
+  }
+  drawInspection(detail);
+  if (selected) pull(selected);
+}
+
 function drawDetail() {
   const d = detail;
+  drawInspection(d);
   $("#empty").hidden = !!d; $("#sel").hidden = !d;
   if (!d) { set($("#empty"), records.length && !phone() ? esc(BTI18N.t('monitor.detail.pickARequest')) : ""); return; }
   set($("#d-kick"), [`<b>POST ${esc(d.path)}</b>`, esc(d.model), `${new Date(d.started_at * 1000).toLocaleDateString(BTI18N.tag, { day: "numeric", month: "short" })} ${clock(d.started_at)}`,
@@ -234,7 +273,7 @@ let pullSeq = 0;
 async function pull(id) {
   const mine = ++pullSeq;
   try {
-    const d = await get(`api/monitor?id=${encodeURIComponent(id)}`);
+    const d = await get(`api/monitor?id=${encodeURIComponent(id)}${inspecting ? "&inspect=1" : ""}`);
     if (!active || id !== selected || mine !== pullSeq) return;
     detail = d;
   } catch (err) {
@@ -252,8 +291,18 @@ async function refresh() {
     const m = await get("api/monitor");
     if (!active || mine !== round) return;
     records = m.requests; capacity = m.capacity; inFlight = m.in_flight;
+    if (!changing) showCapture(m.capture);
     if (selected && !records.some(r => r.id === selected)) { selected = null; detail = null; }
+    if (!selected && inspecting && !following) toggleInspector();
     if (!picked && records.length) { picked = true; if (!phone()) selected = records[0].id; }
+    if (following) {
+      const newest = shown()[0]?.id;
+      if (newest && newest !== selected) {
+        selected = newest;
+        detail = null;
+        $("#read").scrollTop = $("#rows").scrollTop = 0;
+      }
+    }
     drawList(); drawFoot();
     if (selected && (!detail || live(detail))) await pull(selected); else drawDetail();
     if (!active || mine !== round) return;
@@ -262,6 +311,7 @@ async function refresh() {
 }
 
 function select(id, open) {
+  setFollowing(false);
   if (id !== selected) { selected = id; detail = null; drawDetail(); pull(id); }
   drawList();
   $(`.mon-row[data-id="${id}"]`)?.scrollIntoView({ block: "nearest" });
@@ -285,6 +335,32 @@ async function copy(b, text) {
   setTimeout(() => { b.textContent = BTI18N.t('monitor.copy'); }, 1500);
 }
 
+function setFollowing(value) {
+  following = value;
+  $("#follow").setAttribute("aria-pressed", String(value));
+}
+
+function showCapture(enabled) {
+  capture = !!enabled;
+  $("#capture").disabled = typeof enabled !== "boolean";
+  $("#capture").setAttribute("aria-pressed", String(capture));
+}
+
+$("#follow").addEventListener("click", () => { setFollowing(!following); refresh(); });
+$("#open-inspection").addEventListener("click", toggleInspector);
+$("#close-inspection").addEventListener("click", toggleInspector);
+$("#capture").addEventListener("click", async () => {
+  changing = $("#capture").disabled = true;
+  try {
+    const r = await fetch(`api/monitor/capture?enabled=${Number(!capture)}`, {
+      method: "POST", headers: { ...headers(), "Content-Type": "application/json" }, body: "{}",
+    });
+    if (r.status === 401) { BTLock.show(!!apiKey()); return; }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    showCapture((await r.json()).capture);
+  } catch (err) { drawFoot(err); }
+  finally { changing = $("#capture").disabled = false; }
+});
 $("#rows").addEventListener("click", e => { const b = e.target.closest(".mon-row"); if (b) select(b.dataset.id, true); });
 $("#mtabs").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { view = b.dataset.t; drawDetail(); } });
 $("#d-body").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) { unfolded.add(b.dataset.open); drawDetail(); } });
@@ -303,6 +379,7 @@ $("#clear").addEventListener("click", async () => {
     if (r.status === 401) { BTLock.show(!!apiKey()); return; }
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
   } catch (err) { drawFoot(err); return; }
+  if (inspecting) toggleInspector();
   records = []; selected = null; detail = null; ++pullSeq; unfolded.clear();
   $("#read").classList.remove("open");
   drawList(); drawDetail(); refresh();                 // requests still running come straight back
@@ -310,6 +387,10 @@ $("#clear").addEventListener("click", async () => {
 $("#back").addEventListener("click", () => $("#read").classList.remove("open"));
 // the list's keys are for the page itself: a key typed in a field (the search, the chat's message) or inside a dialog is left alone
 const onKey = e => {
+  if (e.key === "Escape" && inspecting && !e.target?.closest?.("#chat, dialog, #search")) {
+    toggleInspector();
+    return;
+  }
   if (e.target?.closest?.("input, textarea, select, [contenteditable], .top, #chat, .chat-drawer, dialog, [role=\"dialog\"], .scrim")) {
     if (e.target.id === "search" && e.key === "Escape") e.target.blur();
     return;

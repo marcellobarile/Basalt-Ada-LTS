@@ -27,8 +27,7 @@ The footer has the newest log line and the totals (below).
 
 Chat in the top bar opens a drawer on the right, a test bench for the loaded model: one conversation, streamed from
 `POST /v1/chat/completions`. Enter sends, Shift+Enter starts a new line, Stop ends a reply, `+` starts a new chat and Escape
-closes the drawer. The conversation and both toggles are kept for the browser tab, so a reload keeps them and a new tab starts
-fresh.
+closes the inspector first, then the drawer. The tab keeps the conversation and the Thinking and Salty settings across reloads.
 
 - **Thinking on or off:** sends `enable_thinking` to the chat template; off also sends `reasoning_effort: "none"`. A reply's
   thinking folds into a Thinking row above the answer.
@@ -41,6 +40,22 @@ fresh.
 - **Several models loaded:** the header is a menu of them. The chat talks to the one picked while it stays loaded, else the
   first one loaded and awake; an asleep model wakes for the request, and a model parked in RAM is not offered.
 - Each reply ends with its tokens, decode rate and time to first token.
+
+### Inspect a reply
+
+Open **Inspect** before sending a message. The console requests token log probabilities and three candidates for each step.
+This adds data to the stream. Close Inspect before sending to disable capture for the next request.
+The inspector keeps the latest 2,048 tokens per channel in memory for the current model request.
+A new request, including a new Salty tool round, replaces the trace. A reload or a new chat clears it.
+
+1. Select **Thinking** for reasoning the model emitted, or **Answer** for its response.
+   The inspector follows new tokens until you select a token. Use the slider to move through the trace.
+2. Compare the sampled token A with up to two alternatives B and C. A middle dot represents a space.
+   Probabilities use the raw logits before sampling adjustments. Other tokens retain their share of the probability.
+3. Read the **Softmax Jacobian** by row and column. Cell (A, B) gives the derivative of A's probability
+   with respect to B's logit. The sentence below the matrix gives the exact change for a 0.1 increase
+   in B's logit with all other logits fixed. This measures sensitivity at the output only.
+   It cannot tell you which prompt tokens or hidden layers caused the choice.
 
 ## Salty
 
@@ -195,6 +210,14 @@ read it:
 - **Tools:** the tools the request offered, with their parameters.
 - **Request:** the body as it arrived.
 - **Response:** the JSON body the server replied with; a streamed reply has one only if it failed, and its text is under Read.
+
+Select a request and open **Inspect** to read the thinking text it emits. The server does not force thinking on.
+**Follow latest** selects the newest matching request as it arrives. Picking a row stops following.
+
+The monitor keeps token probabilities when clients request them, including streamed calls. **Capture probabilities**
+also collects three candidates for new requests across all models. This adds inference work. The switch starts off
+after each restart. Clients still receive only the probabilities they request. The inspector retains up to 2,048
+tokens per channel for the eight most recent requests per model. The transcript outlives that token history.
 
 Keys: `j`/`k` or the arrows step through the list, the number keys pick the view, `c` copies it, `/` filters by id, path or model.
 All, Active and Errors filter the list. The server keeps each model's recent requests in memory until it restarts, long

@@ -261,6 +261,25 @@ const reqRecord = (id, extra = {}) => ({
 });
 
 (async () => {
+  {
+    let rows = [reqRecord("old")];
+    const m = bootMonitor({ fetchImpl: async url => okJson(url === "api/monitor"
+      ? { requests: rows, capacity: 100, in_flight: 0, capture: false }
+      : rows.find(r => url.includes("id=" + r.id))) });
+    m.view.start();
+    await flush();
+    m.getEl("#follow").dispatch("click", {});
+    rows.unshift(reqRecord("fresh", { reasoning: "<b>literal</b>" }));
+    m.view.unlocked();
+    await flush();
+    assert.ok(m.getEl("#d-kick").innerHTML.includes("model-fresh"));
+    m.clickRow("old");
+    m.view.unlocked();
+    await flush();
+    assert.ok(m.getEl("#d-kick").innerHTML.includes("model-old"));
+    assert.equal(m.getEl("#follow").getAttribute("aria-pressed"), "false");
+    m.view.stop();
+  }
   /* ---- 1. Bug 2: onKey guards inputs, textareas, selects, contenteditable, topbar, chat drawer, dialogs ---- */
   {
     const listData = { requests: [reqRecord("r1"), reqRecord("r2")], capacity: 50, in_flight: 0 };
