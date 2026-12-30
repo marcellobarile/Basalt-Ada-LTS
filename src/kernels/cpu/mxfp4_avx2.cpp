@@ -144,7 +144,12 @@ void rows_1tok(const uint8_t* w, int n_embd, int n_ff, const float* const* ff, f
                         _mm_shuffle_epi8(values, _mm_and_si128(q1, m4b)),
                         _mm_shuffle_epi8(values, _mm_and_si128(_mm_srli_epi16(q0, 4), m4b)),
                         _mm_shuffle_epi8(values, _mm_and_si128(_mm_srli_epi16(q1, 4), m4b))};
-                    for (int v = 0; v < 8; ++v) g[v] = _mm256_fmadd_ps(cvt8(wq[v >> 1], v & 1), a, g[v]);
+                    // Constant indices let the compiler keep all eight group sums in registers.
+                    const auto add = [&](int v) {
+                        g[v] = _mm256_fmadd_ps(cvt8(wq[v >> 1], v & 1), a, g[v]);
+                    };
+                    add(0); add(1); add(2); add(3);
+                    add(4); add(5); add(6); add(7);
                 }
                 const uint8_t* sc = g_ptr + (size_t) r_base + (size_t) ch * 64u;
                 float* ap = acc + ch * 64;
@@ -280,7 +285,6 @@ void rows_multi(const uint8_t* w, int n_embd, int n_ff, const float* const* ff, 
                 for (int t = 0; t < NT; ++t) col_ff[nj][t] = ff[t][col];
                 ++nj;
             }
-
             for (int ch = 0; ch < CH; ++ch) {
                 const size_t ch_b = (size_t) ch * 32u;
                 const int ch_r = ch * 64;

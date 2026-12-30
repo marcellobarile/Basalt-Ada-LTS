@@ -1,8 +1,8 @@
 // The crossover between repeated decode windows and one batched prompt read.
 #pragma once
 
+#include "basalt/platform/clock.hpp"
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstdint>
 

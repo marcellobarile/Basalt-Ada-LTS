@@ -77,7 +77,7 @@ class Http(unittest.TestCase):
     def test_the_contract(self):
         code, m = self.call("/metrics")
         self.assertEqual(code, 200)
-        self.assertEqual(set(m), {"engine", "live", "requests", "best", "totals", "conversation", "experts_map", "hardware", "hardware_static",
+        self.assertEqual(set(m), {"engine", "live", "requests", "best", "totals", "conversation", "short_read", "experts_map", "hardware", "hardware_static",
                                  "history", "gaps", "models", "swap", "started", "build"})
         self.assertEqual(m["build"], {"version": "1.2.3", "commit": "4503d9a78a"})
         self.assertEqual(m["started"], int(self.svc.started_at))
@@ -227,6 +227,14 @@ class Http(unittest.TestCase):
         body = pages["/"]
         for part in (b"web/app.js", b"web/monitor.js", b"web/shell.js", b'id="view-console"', b'id="view-requests"'):
             self.assertIn(part, body)
+
+    def test_monitor_keeps_timings_with_the_request_that_ran(self):
+        body = {"model": "basalt", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 64}
+        self.assertEqual(self.call("/v1/messages", body)[0], 200)
+        self.assertEqual(self.call("/v1/chat/completions", {**body, "messages": []})[0], 400)
+        timed, rejected = list(self.svc.monitor.records)
+        self.assertEqual(self.call("/api/monitor?id=" + timed["id"])[1]["timings"]["predicted_per_second"], 50)
+        self.assertEqual(self.call("/api/monitor?id=" + rejected["id"])[1]["timings"], {})
 
     def test_api_monitor_shell_and_empty_trace(self):
         with urllib.request.urlopen(self.base + "/api-monitor", timeout=10) as r:

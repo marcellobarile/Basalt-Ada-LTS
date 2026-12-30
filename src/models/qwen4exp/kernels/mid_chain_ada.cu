@@ -428,7 +428,8 @@ bool mid_ada_supported(const MidChainArgs& a) {
     // dense_tc's own choice for these shapes is the <3, 1, 1> persistent block: the output projection's n_embd / 16 tiles
     // are not fewer than the SMs (128 for n_embd=2048, 160 for n_embd=2560)
     const bool z_dtc = g_ada_z_dtc || r.n_embd == 2048;
-    return d.ok && ada_pick(a.type_q, a.type_z, a.type_o, r.n_embd, z_dtc) != nullptr && a.stamps == nullptr && a.T >= 1 &&
+    return d.ok && ada_pick(a.type_q, a.type_z, a.type_o, r.n_embd, z_dtc) != nullptr && a.stamps == nullptr &&
+           a.last_depth == nullptr && a.T >= 1 &&
            a.T <= kMidChainMaxT && a.T <= kVerifyMaxT && a.ctas >= 0 && a.ctas <= d.ctas && d.ctas <= r.n_embd / 16 &&
            al(a.wq, 4) && al(a.wz, 4) && al(a.wo, 4) && al(a.xq, 4) && al(a.bo, 4) && al(r.x, 16) && al(r.qkv, 4) &&
            al(r.z, 4) && al(r.h, 4) && al(r.gate, 4) && al(r.beta, 4) && al(r.y, 4) && al(r.yq, 4) && al(r.state, 4) &&

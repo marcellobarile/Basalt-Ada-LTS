@@ -154,13 +154,15 @@ Place `basalt_config.json` in `appdata/basalt/` and reference packs by their con
      }
    }
    ```
-3. **Start the server:**
+3. **Check the configuration and start the server** ([configuration check](configuration/config-check.md)):
    ```powershell
    # Windows
+   .\bin\basalt.exe config check basalt_config.json
    .\bin\basalt.exe serve --config basalt_config.json
    ```
    ```bash
    # Linux
+   ./bin/basalt config check basalt_config.json
    ./bin/basalt serve --config basalt_config.json
    ```
 

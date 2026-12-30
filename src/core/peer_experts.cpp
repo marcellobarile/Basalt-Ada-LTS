@@ -3,9 +3,11 @@
 #include "basalt/core/card_link.hpp"
 #include "basalt/core/gpu_mem_info.hpp"
 #include "basalt/core/load_progress.hpp"
+#include "basalt/core/loader.hpp"
 #include "basalt/core/peer_experts.hpp"
 #include "basalt/core/vmm.hpp"
 #include "basalt/core/window_clock.hpp"
+#include "basalt/platform/clock.hpp"
 
 #include "basalt/kernels/cpu/expert_layout.hpp"
 #include "basalt/kernels/elementwise.hpp"
@@ -19,7 +21,6 @@
 #include <atomic>
 #include <cstddef>
 #include <limits>
-#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -333,31 +334,39 @@ bool PeerExperts::open_slots(const std::vector<int64_t>& slot_bytes, std::string
     return ck(cudaDeviceSynchronize(), "slots", err);
 }
 
-void PeerExperts::exchange_slot(int32_t slot, uint8_t* out, const uint8_t* in, uint64_t bytes) {
-    slot_out(slot, out, 0, bytes);
-    slot_in(slot, in, 0, bytes);
+cudaError_t PeerExperts::exchange_slot(int32_t slot, uint8_t* out, const uint8_t* in, uint64_t bytes) {
+    const cudaError_t ce = slot_out(slot, out, 0, bytes);
+    return ce != cudaSuccess ? ce : slot_in(slot, in, 0, bytes);
 }
 
-void PeerExperts::slot_out(int32_t slot, uint8_t* out, uint64_t off, uint64_t n) {
-    On on(device_);
-    cudaMemcpyAsync(out + off, cache_.device_slot(slot) + off, n, cudaMemcpyDeviceToHost, refill_);
+// A refused submission is returned and its error cleared, so the caller decides and the next call is not blamed.
+static cudaError_t refused(cudaError_t ce) {
+    if (ce != cudaSuccess) (void) cudaGetLastError();
+    return ce;
 }
 
-void PeerExperts::slot_in(int32_t slot, const uint8_t* in, uint64_t off, uint64_t n) {
+cudaError_t PeerExperts::slot_out(int32_t slot, uint8_t* out, uint64_t off, uint64_t n) {
     On on(device_);
-    cudaMemcpyAsync(const_cast<uint8_t*>(cache_.device_slot(slot)) + off, in + off, n, cudaMemcpyHostToDevice, refill_);
+    return refused(cudaMemcpyAsync(out + off, cache_.device_slot(slot) + off, n, cudaMemcpyDeviceToHost, refill_));
 }
 
-int64_t PeerExperts::mark_in() {
-    if (marks_.empty()) return -1;
+cudaError_t PeerExperts::slot_in(int32_t slot, const uint8_t* in, uint64_t off, uint64_t n) {
     On on(device_);
-    cudaEventRecord(marks_[(size_t) (marks_made_ % (int64_t) marks_.size())], refill_);
-    return marks_made_++;
+    return refused(cudaMemcpyAsync(const_cast<uint8_t*>(cache_.device_slot(slot)) + off, in + off, n, cudaMemcpyHostToDevice, refill_));
 }
 
-void PeerExperts::copies_after(cudaEvent_t ev) {
+cudaError_t PeerExperts::mark_in(int64_t& mark) {
+    mark = -1;
+    if (marks_.empty()) return cudaSuccess;
     On on(device_);
-    cudaStreamWaitEvent(refill_, ev, 0);
+    const cudaError_t ce = refused(cudaEventRecord(marks_[(size_t) (marks_made_ % (int64_t) marks_.size())], refill_));
+    if (ce == cudaSuccess) mark = marks_made_++;
+    return ce;
+}
+
+cudaError_t PeerExperts::copies_after(cudaEvent_t ev) {
+    On on(device_);
+    return refused(cudaStreamWaitEvent(refill_, ev, 0));
 }
 
 bool PeerExperts::read_wait(std::string& err) {
@@ -628,15 +637,34 @@ bool PeerExperts::give_back(const std::vector<std::pair<int32_t, int32_t>>& lent
     if (lent.empty()) return true;
     const auto& lay = basalt::kernels::cpu::expert_layout();
     On on(device_);
+    LoadPlan reads;
     for (const auto& [i, slot] : lent) {
         const int64_t l = i / n_expert_, e = i % n_expert_;
+        int fd = -1;
+        uint64_t off = 0;
+        if (src_->file_extent(l, e, fd, off)) {   // no RAM copy: a copy from the mapping would fault its pages in one by one
+            LoadItem it;
+            it.file = reads.file_fd(fd);
+            it.off = off;
+            it.bytes = lay.blob_size(l, e);
+            it.dev = cache_.device_slot(slot);
+            it.device = device_;
+            it.count = 0;   // not part of a start's progress
+            reads.add(it);
+            continue;
+        }
         const uint8_t* b = src_->blob(l, e);
         if (b == nullptr) { err = "peer experts: a lent expert has no host copy"; return false; }
         if (!ck(cudaMemcpyAsync(cache_.device_slot(slot), b, (size_t) lay.blob_size(l, e), cudaMemcpyHostToDevice, refill_),
                 "give back", err))
             return false;
     }
-    return ck(cudaEventRecord(refill_ev_, refill_), "give back event", err);
+    if (!ck(cudaEventRecord(refill_ev_, refill_), "give back event", err)) return false;
+    if (reads.empty()) return true;
+    Loader loader;
+    if (loader.run(reads, err)) return true;
+    err = "peer experts: give back: " + err;
+    return false;
 }
 
 bool PeerExperts::give_back_wait(std::vector<std::pair<int32_t, int32_t>>& lent, std::string& err) {

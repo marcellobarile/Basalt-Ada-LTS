@@ -41,6 +41,7 @@ struct MidChainArgs {
     bool rec_flags = false;
     /// Ada mid_chain_ada only: xq already holds the q8_1 rows of rec.x (e.g. written by hc_fused_read), skip phase 0 quantize.
     bool skip_quant = false;
+    const int32_t* last_depth = nullptr;   ///< device index of the last row's logical position (null for a chain)
 };
 constexpr int kMidStampCtas = 170, kMidStampPts = 24;
 
@@ -53,7 +54,7 @@ void mid_chain_ada_enable(bool on, bool z_dense_tc);
 /// Allocate the kernel's scratch on the current device (outside a stream capture, once).
 void mid_chain_init();
 /// Load the kernel for a layer width and projection type triple on the current device, every window width (stamps: the
-/// bench's stamping instances); outside a stream capture, after mid_chain_init.  Only readied triples run the kernel.
+/// bench's stamping instances, in a build that has them: stamps.hpp); outside a stream capture, after mid_chain_init.  Only readied triples run the kernel.
 void mid_chain_ready(int n_embd, int type_q, int type_z, int type_o, bool stamps = false);
 /// The current device and these arguments run the kernel (device, row count, projection types readied, alignment).
 bool mid_chain_supported(const MidChainArgs& a);
