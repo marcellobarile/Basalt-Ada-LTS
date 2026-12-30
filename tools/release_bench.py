@@ -71,6 +71,20 @@ def _gpu_names(doc: dict) -> list[str]:
     return [str(g.get("name", "")) for g in (doc.get("gpus") or []) if g.get("name")]
 
 
+def _normalize_engine_args(args_str: str) -> str:
+    """Strip per-invocation temporary --draft-log paths so identical configs compare equal."""
+    parts = args_str.split()
+    out: list[str] = []
+    i = 0
+    while i < len(parts):
+        if parts[i] == "--draft-log" and i + 1 < len(parts):
+            i += 2
+            continue
+        out.append(parts[i])
+        i += 1
+    return " ".join(out)
+
+
 def check_metadata(base_docs: list[dict], cand_docs: list[dict]) -> list[str]:
     """Flag environment or configuration mismatches that invalidate a performance comparison."""
     warnings: list[str] = []
@@ -80,7 +94,7 @@ def check_metadata(base_docs: list[dict], cand_docs: list[dict]) -> list[str]:
     ref_gpus = _gpu_names(ref)
     ref_power = ref.get("power_limit")
     ref_model = Path(str(ref.get("model") or "")).name
-    ref_args = str(ref.get("engine_args") or "")
+    ref_args = _normalize_engine_args(str(ref.get("engine_args") or ""))
     for tag, doc in [("baseline", d) for d in base_docs[1:]] + [("candidate", d) for d in cand_docs]:
         if _gpu_names(doc) != ref_gpus:
             warnings.append(f"{tag} GPU mismatch: {_gpu_names(doc)} vs {ref_gpus}")
@@ -89,7 +103,7 @@ def check_metadata(base_docs: list[dict], cand_docs: list[dict]) -> list[str]:
         model_name = Path(str(doc.get("model") or "")).name
         if model_name != ref_model:
             warnings.append(f"{tag} model mismatch: {model_name} vs {ref_model}")
-        if str(doc.get("engine_args") or "") != ref_args:
+        if _normalize_engine_args(str(doc.get("engine_args") or "")) != ref_args:
             warnings.append(f"{tag} engine_args differ from baseline")
         if doc.get("lossy"):
             warnings.append(f"{tag} ran with lossy flags: {', '.join(doc['lossy'])}")
@@ -167,7 +181,7 @@ def render_markdown(
     gpus = ", ".join(_gpu_names(ref)) or "unknown GPU"
     power = ref.get("power_limit") or "unknown"
     model = Path(str(ref.get("model") or "unknown")).name
-    engine_args = str(ref.get("engine_args") or "").strip()
+    engine_args = _normalize_engine_args(str(ref.get("engine_args") or ""))
 
     lines = [
         f"### Benchmark ({b_name} vs {c_name})",

@@ -62,7 +62,9 @@ class ReleaseBenchTest(unittest.TestCase):
         self.assertTrue(rows[1].accept_regressed)
 
     def test_metadata_warnings_detected(self) -> None:
-        base = [_doc("v0.5.0-mb.2", "8541297", 1000.0, 120.0, power="220 W", args="--kv int8")]
+        base = [_doc("v0.5.0-mb.2", "8541297", 1000.0, 120.0, power="220 W", args="--kv int8 --draft-log /tmp/a/draft.log")]
+        same = [_doc("v0.5.0-mb.3", "1b935f1", 1000.0, 120.0, power="220 W", args="--kv int8 --draft-log /tmp/b/draft.log")]
+        self.assertEqual(rb.check_metadata(base, same), [])
         cand = [_doc("v0.5.0-mb.3", "1b935f1", 1000.0, 120.0, power="200 W", args="--kv fp16", lossy=["--route-prior"])]
         warnings = rb.check_metadata(base, cand)
         self.assertTrue(any("power limit mismatch" in w for w in warnings))
