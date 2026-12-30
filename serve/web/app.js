@@ -145,7 +145,8 @@ function drawHero(live, hist, reqs, best, slots, total) {
    quarter of its lookups, a light outline for a lookup off the GPUs in the last second; the heat drawn over it is the routing. Cells change only when the data does. ---- */
 const T_VRAM = "var(--t-vram)", T_PEER = "var(--t-peer)", T_CPU = "var(--t-cpu)", T_SSD = "var(--warn)";
 const TIERS = ["t0", "t1", "t2", "t3"], SPLIT_CELLS = 640;
-let mapKey = "", easeSeq = 0;
+let mapDrawn = true;    // a frame was drawn since the last map update
+let mapKey = "", easeFrame = null;
 const MAP_CELLS = 576;   // the engine's map: every model's experts (or a dense model's weights) over 576 cells
 const MAP_SHAPES = [72, 64, 48, 36, 32, 24, 18, 16, 12];   // column counts that make a full block of 576
 let mapCols = 36;   // the drawn block's columns: each row is a band of layers, top to bottom
@@ -165,8 +166,9 @@ function mapLayout(N, W, H, g = 2, pad = 0) {
   }
   return best || { c: 40, r: Math.ceil(N / 40), w: 8, h: 9.2 };
 }
+function cancelEase() { if (easeFrame != null) cancelAnimationFrame(easeFrame); easeFrame = null; }
 function snapMap() {
-  easeSeq++;
+  cancelEase();
   const el = $("#exp-map");
   el.classList.remove("eased");
   if (typeof el.getAnimations === "function") {
@@ -175,12 +177,16 @@ function snapMap() {
   }
 }
 function easeMap() {
-  const seq = ++easeSeq, el = $("#exp-map");
+  cancelEase();
+  const el = $("#exp-map");
   el.classList.remove("eased");
   if (!active || document.hidden) return;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (seq === easeSeq && active && !document.hidden) el.classList.add("eased");
-  }));
+  easeFrame = requestAnimationFrame(() => {
+    easeFrame = requestAnimationFrame(() => {
+      easeFrame = null;
+      if (active && !document.hidden) el.classList.add("eased");
+    });
+  });
 }
 function buildMap(N, pad = 0) {
   const el = $("#exp-map"), W = el.clientWidth, H = el.clientHeight;
@@ -208,6 +214,10 @@ function buildMap(N, pad = 0) {
 // cls[i], op[i]: each cell's class and fill opacity ("" keeps the stylesheet's)
 function paintMap(cls, op, pad = 0) {
   if (document.hidden || !buildMap(cls.length, pad)) return;
+  // no frame since the last update: the page counts as visible but is not drawn (a locked screen, a covered window), so
+  // transitions would never finish; drop them, and easeMap turns easing back on once frames return
+  if (mapDrawn) { mapDrawn = false; requestAnimationFrame(() => { mapDrawn = true; }); }
+  else if ($("#exp-map").classList.contains("eased")) { snapMap(); easeMap(); }
   $("#exp-map").querySelectorAll("polygon").forEach((el, i) => {
     if (el.getAttribute("class") !== cls[i]) el.setAttribute("class", cls[i]);
     // the decayed "recent" counts drift every frame and move the opacity by less than the eye can see: writing that
@@ -851,11 +861,7 @@ function openPricing(model, totals) {
     $("#p-form").onsubmit = e => { e.preventDefault(); savePricing(); };
     $("#p-close").onclick = () => d.close();
     $("#p-reset").onclick = resetTotals;
-    d.addEventListener("close", () => {
-      if (d.open) return;                              // already reopened
-      clearTimeout($("#p-reset")._t);
-      pricing = null;
-    });
+    d.addEventListener("close", () => { if (d.open) return; clearTimeout($("#p-reset")._t); pricing = null; });
     d.addEventListener("input", pricePreview);
     d.onclick = e => { if (e.target === d) d.close(); };
   }
@@ -921,10 +927,7 @@ async function pricePost(path, change) {
     lastTotals = { ...lastTotals, requests: 0, prompt: 0, reused: 0, written: 0, since: Date.now() / 1000 };
     sinceNow = true; drawPricing(); pricePreview();
   } catch (e) { if (current()) priceMsg({ text: e.message }, "err"); }
-  finally {
-    pricePending = null;
-    if (dlg.open && pricing) priceControls();            // a reopened dialog may now submit
-  }
+  finally { pricePending = null; if (dlg.open && pricing) priceControls(); }
 }
 function savePricing() {
   return pricePost("api/pricing", { cost_input_per_million: priceVal("#p-in") ?? 0, cost_output_per_million: priceVal("#p-out") ?? 0,
@@ -969,9 +972,8 @@ function onVisibility() {
   if (tab === "logs" && follow) logEl.scrollTop = logEl.scrollHeight;
   if (mapKey) easeMap();
 }
-if (typeof BTBar !== "undefined" && typeof BTBar.onThemeChange === "function") {
+if (typeof BTBar !== "undefined" && typeof BTBar.onThemeChange === "function")
   BTBar.onThemeChange(() => { if (SS.on) saverFrame(still()); if (XA.cv && active) actFrame(0); if (active) draw(); });
-}
 function start() {
   active = true;
   document.addEventListener("keydown", onKey); document.addEventListener("visibilitychange", onVisibility);
