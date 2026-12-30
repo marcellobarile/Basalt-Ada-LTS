@@ -93,6 +93,7 @@ jobs:
           -DBASALT_MODELS=all
           -DBASALT_PYTHON_ENV=OFF
           -DBASALT_CUDA_RUNPATH=OFF
+          -DBASALT_UNITY_BUILD=OFF
           -DCMAKE_CUDA_ARCHITECTURES="${{ matrix.cuda_arch }}"
 
       - name: Check release registrations against the non-deprecated models

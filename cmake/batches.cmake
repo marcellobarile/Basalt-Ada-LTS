@@ -8,7 +8,8 @@
 # GCC only, and off with a compiler launcher, like the precompiled header: ccache then works on single files, an edit
 # recompiles one, and CI's builds with ccache show that every file still compiles alone. The CI job without ccache compiles
 # the batches. Included after every target, before cmake/precompiled_header.cmake.
-if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_LAUNCHER OR CMAKE_CXX_COMPILER MATCHES "ccache" OR BASALT_PGO)
+option(BASALT_UNITY_BUILD "Group C++ sources into GCC Unity batches" ON)
+if(NOT BASALT_UNITY_BUILD OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_LAUNCHER OR CMAKE_CXX_COMPILER MATCHES "ccache" OR BASALT_PGO)
   return()
 endif()
 
