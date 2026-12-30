@@ -40,11 +40,8 @@ namespace mx = basalt::prefill::mxfp8;
 
 namespace {
 
-constexpr uint64_t kBlasWorkspace = 32ull << 20;
-
 constexpr uint64_t kOneMiB = 1ull << 20;
 constexpr uint64_t kStageRoom = 32 * kOneMiB;   // beside the staging's own bytes: its zeroed page and the allocation's granule
-constexpr uint64_t kMargin = 256 * kOneMiB;   // beside the path's own bytes: the products' launch scratch
 
 // A chunk's own bytes in a pass beside chunk 0: its streams and its rows.
 uint64_t pass_row_bytes(const Geometry& g) { return (uint64_t) kStreams * g.n_embd * 4 + 2 * 4; }

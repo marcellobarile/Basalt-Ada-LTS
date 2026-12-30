@@ -36,8 +36,6 @@ namespace mx = basalt::prefill::mxfp8;
 
 namespace {
 
-constexpr uint64_t kBlasWorkspace = 32ull << 20;
-
 // Four up/down pairs per dequant launch, plus one tile of half inputs and FP32 products.
 constexpr int kDq = 4, kTile = 256;
 

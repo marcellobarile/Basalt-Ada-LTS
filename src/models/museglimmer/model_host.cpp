@@ -9,7 +9,7 @@
 
 namespace basalt::models::museglimmer {
 namespace {
-uint64_t aligned_matrix(uint64_t bytes) { return (bytes + 255) & ~uint64_t(255); }
+uint64_t aligned_host_matrix(uint64_t bytes) { return (bytes + 255) & ~uint64_t(255); }
 }  // namespace
 
 uint64_t native_other_bytes(const Pack& pack, bool draft) {
@@ -22,7 +22,7 @@ uint64_t native_other_bytes(const Pack& pack, bool draft) {
         // The token embedding is a per-token row lookup: it lives in mapped page-locked RAM (see mat_native_host_mapped),
         // freeing its slab for another resident layer at the long-context boundary.
         if (name == "token_embd.weight") continue;
-        size += aligned_matrix(t.bytes);
+        size += aligned_host_matrix(t.bytes);
     }
     return size;
 }
@@ -37,7 +37,7 @@ std::vector<NativeSlab> native_slabs_for(const Pack& pack) {
         NativeSlab s;
         for (int i = 0; i < 8; ++i) {
             s.off[i] = s.bytes;
-            if (const TensorRef* t = pack.find(b + keys[i] + ".weight")) s.bytes += aligned_matrix(t->bytes);
+            if (const TensorRef* t = pack.find(b + keys[i] + ".weight")) s.bytes += aligned_host_matrix(t->bytes);
         }
         out[(size_t) l] = s;
     }
