@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs Basalt-RTX40 runtime dependencies on Linux (x64 and arm64):
+# Installs Basalt-Ada-LTS runtime dependencies on Linux (x64 and arm64):
 #   - uv (if missing) and the locked Python environment (.venv via `uv sync --locked`)
 #   - NVIDIA cuBLAS 13 runtime libraries (libcublas.so.13, libcublasLt.so.13) into bin/
 #   - Optional FFmpeg 6-9 shared libraries (video input) into bin/
@@ -15,7 +15,7 @@ SKIP_DOCTOR=0
 
 usage() {
     cat <<'EOF'
-Basalt-RTX40 Linux Installer
+Basalt-Ada-LTS Linux Installer
 
 Usage:
   ./install.sh [--root DIR] [--cuda-version 13.0.2] [--force] [--skip-ffmpeg] [--skip-uv] [--skip-doctor]
@@ -84,9 +84,9 @@ esac
 download_file() {
     local url="$1" dest="$2"
     if command -v curl >/dev/null 2>&1; then
-        curl -fL --retry 3 --retry-delay 2 --progress-bar -A "basalt-rtx40-install" -o "$dest" "$url"
+        curl -fL --retry 3 --retry-delay 2 --progress-bar -A "basalt-ada-lts-install" -o "$dest" "$url"
     elif command -v wget >/dev/null 2>&1; then
-        wget -q --show-progress -U "basalt-rtx40-install" -O "$dest" "$url"
+        wget -q --show-progress -U "basalt-ada-lts-install" -O "$dest" "$url"
     else
         echo "error: curl or wget is required to download $url" >&2
         return 1
@@ -226,7 +226,7 @@ install_cublas() {
     info "Fetching NVIDIA CUDA $CUDA_VERSION redistributable manifest ($CUDA_ARCH)..."
     meta="$("$py" - "$manifest_url" "$CUDA_ARCH" <<'PY'
 import json, sys, urllib.request
-req = urllib.request.Request(sys.argv[1], headers={"User-Agent": "basalt-rtx40-install"})
+req = urllib.request.Request(sys.argv[1], headers={"User-Agent": "basalt-ada-lts-install"})
 with urllib.request.urlopen(req, timeout=60) as r:
     data = json.load(r)
 pkg = data.get("libcublas", {}).get(sys.argv[2])
@@ -308,7 +308,7 @@ arch = sys.argv[1]
 pat = re.compile(rf"^ffmpeg-n([6-9])\.[0-9]+-latest-{re.escape(arch)}-lgpl-shared-.*\.tar\.xz$")
 req = urllib.request.Request(
     "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest",
-    headers={"User-Agent": "basalt-rtx40-install"},
+    headers={"User-Agent": "basalt-ada-lts-install"},
 )
 with urllib.request.urlopen(req, timeout=60) as r:
     data = json.load(r)
@@ -384,4 +384,4 @@ install_cublas
 install_ffmpeg
 run_doctor
 
-printf '\nBasalt-RTX40 setup complete.\n'
+printf '\nBasalt-Ada-LTS setup complete.\n'

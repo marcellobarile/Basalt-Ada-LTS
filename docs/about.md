@@ -1,13 +1,14 @@
-# About Basalt-RTX40
+# About Basalt-Ada-LTS
 
-Basalt-RTX40 is an independent adaptation of [Basalt](https://github.com/jesdga95/basalt) for NVIDIA Ada Lovelace GPUs (`sm_89`).
+Basalt-Ada-LTS is an independent, verification-gated adaptation of [Basalt](https://github.com/jesdga95/basalt) for NVIDIA Ada Lovelace GPUs (`sm_89`), originally derived from [FahadAlAlawi/Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40).
 
 - Supported architecture: NVIDIA Ada Lovelace (`sm_89`) only.
-- Source and releases: this repository.
+- Release assurance: `sm_89` kernel parity tests, interleaved ABBA regression benchmarks (`tools/release_bench.py`), Windows Defender scanning, and Ed25519 `minisign` signed manifests.
+- Source and releases: [marcellobarile/Basalt-Ada-LTS](https://github.com/marcellobarile/Basalt-Ada-LTS).
 - Upstream project: [jesdga95/basalt](https://github.com/jesdga95/basalt).
 - License: MIT.
 
-Each model is one `.basalt` file; [models](models/index.md) lists the ones Basalt-RTX40 runs and what each supports. To start, see
+Each model is one `.basalt` file; [models](models/index.md) lists the ones Basalt-Ada-LTS runs and what each supports. To start, see
 [running](running.md) and [configuration](configuration/index.md).
 
 ## Who founded and builds Basalt

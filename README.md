@@ -1,8 +1,15 @@
-# Basalt-RTX40
+# Basalt-Ada-LTS
 
-**High-performance local LLM inference engine for NVIDIA Ada Lovelace (`sm_89`) GPUs.**
+**Verification-gated, security-hardened local LLM inference engine for NVIDIA Ada Lovelace (`sm_89`) GPUs.**
 
-`Basalt-RTX40` ([marcellobarile/Basalt-RTX40](https://github.com/marcellobarile/Basalt-RTX40)) is a maintained Ada Lovelace (`sm_89`) fork of [FahadAlAlawi/Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40), independently adapted from [Basalt](https://github.com/jesdga95/basalt). It combines native C++/CUDA 13 inference kernels, multi-tier memory management, speculative decoding, and an OpenAI- and Anthropic-compatible serving stack for RTX 40-Series desktop, laptop, workstation, and data-center Ada GPUs.
+`Basalt-Ada-LTS` ([marcellobarile/Basalt-Ada-LTS](https://github.com/marcellobarile/Basalt-Ada-LTS)) is an independent, stability-focused Ada Lovelace (`sm_89`) release line built on native C++/CUDA 13 kernels, multi-tier memory management, speculative decoding, and an OpenAI- and Anthropic-compatible serving stack.
+
+> **Why an independent LTS line?**
+> This project originated from [FahadAlAlawi/Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40) and upstream [Basalt](https://github.com/jesdga95/basalt), both of which move rapidly with upstream primarily targeting `sm_90+`/Blackwell. To give Ada (`sm_89`) users predictable quality, measurable speed, and verifiable binaries, `Basalt-Ada-LTS` ingests upstream changes selectively and gates every release on four engineering checks:
+> 1. **Bit-exact `sm_89` kernel parity** across model heads, GDN/attention, and MoE kernels before release.
+> 2. **Interleaved ABBA performance regression checks** ([tools/release_bench.py](tools/release_bench.py), `A1, B1, B2, A2` against the previous release on Ada hardware; throughput drops over 3% or acceptance drops over 2 pp are investigated before shipping, with full tables in every release note).
+> 3. **Automated Windows Defender scanning** ([tools/scan_release.ps1](tools/scan_release.ps1)) on both the archive and extracted files, digest-pinned to the uploaded artifact.
+> 4. **Signed release manifests** (`release.json` + Ed25519 `minisign` signature `release.json.minisig` with commit SHA, byte sizes, and SHA-256 digests).
 
 [Installation](#installation) | [Quick Start](#quick-start) | [Security & Verification](#security--supply-chain-verification) | [Performance](#performance) | [Supported Hardware & Models](#supported-hardware--models) | [Interface](#interface--visual-preview) | [Documentation](#documentation)
 
@@ -12,7 +19,7 @@
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/img/console-light.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/console-dark.webp">
-    <img src="docs/img/console-dark.webp" alt="Basalt-RTX40 Web Console — Ada Lithograph Dual Theme with Adaptive Prompt Routing Telemetry" width="100%" />
+    <img src="docs/img/console-dark.webp" alt="Basalt-Ada-LTS Web Console — Ada Lithograph Dual Theme with Adaptive Prompt Routing Telemetry" width="100%" />
   </picture>
 </p>
 
@@ -28,7 +35,7 @@
 | **Core Engine** | C++/CUDA 13.0+, AVX2 / AVX-512 / NEON CPU MoE pool, multi-GPU peer/split/tensor modes |
 | **Memory & KV Cache** | 3-tier placement (GPU VRAM, System RAM, NVMe SSD); 6 KV-cache formats (`fp16`, `int8`, `nvfp4`, `q4_0`, `k8v4`, `k8v5`) |
 | **Speculative Decoding** | DFlash 2, MTP, adaptive wide suffix/tree drafting, grammar-constrained verification |
-| **Release Assurance** | Automated Windows Defender scan (`tools/scan_release.ps1`) + Ed25519 `minisign` signed manifests |
+| **Release Assurance** | `sm_89` parity suite + interleaved ABBA benchmark gate (`tools/release_bench.py`) + Windows Defender scan (`tools/scan_release.ps1`) + Ed25519 `minisign` signed manifests |
 | **License** | MIT ([LICENSE](LICENSE)) |
 
 ---
@@ -64,7 +71,7 @@ Choose the deployment path that matches your environment. For complete step-by-s
 
 Release archives do not bundle NVIDIA CUDA runtime libraries or a Python environment. Each archive includes an automated setup script that provisions cuBLAS 13, optional FFmpeg shared libraries (for video input), `uv`, and `.venv`, then runs `basalt doctor`.
 
-1. **Download and verify** the archive for your platform (`windows-x64`, `linux-x64`, or `linux-arm64`) along with `release.json` and `release.json.minisig` from [GitHub Releases](https://github.com/marcellobarile/Basalt-RTX40/releases). Verify the signature and SHA-256 hash before extraction ([Release Manifest Verification](docs/release-manifest.md)).
+1. **Download and verify** the archive for your platform (`windows-x64`, `linux-x64`, or `linux-arm64`) along with `release.json` and `release.json.minisig` from [GitHub Releases](https://github.com/marcellobarile/Basalt-Ada-LTS/releases). Verify the signature and SHA-256 hash before extraction ([Release Manifest Verification](docs/release-manifest.md)).
 2. **Extract the archive** and run the setup script from the extracted root directory:
 
    **Windows (PowerShell or Command Prompt):**
@@ -203,14 +210,14 @@ Open `http://127.0.0.1:8080` for the web console, or `http://127.0.0.1:8080/docs
 
 > **Note:** Benchmark figures are reproducible measurements on specific hardware configurations and depend on model pack, quantization, KV format, context length, power limit, and expert placement.
 
-### Fork Optimizations (RTX 4070 SUPER + i9-13900KF)
+### Basalt-Ada-LTS Optimizations & Regression Gates (RTX 4070 SUPER + i9-13900KF)
 
-All fork optimizations below are bit-exact against reference kernels and validated with interleaved ABBA benchmarks:
+All optimizations below are bit-exact against reference kernels and validated with interleaved ABBA benchmarks:
 
 | Optimization | Scope | Measured Impact | Report |
 | :--- | :--- | :--- | :--- |
-| **Qwen4-35B-A3B Hybrid-CPU MXFP8 Miss Scheduling** (`ac427067d`, [#2](https://github.com/marcellobarile/Basalt-RTX40/issues/2)) | Spread MXFP8 down-projection cuts across experts on hybrid CPUs so short cuts run last; skip file read-ahead worker when all routed misses are in RAM | Fixed-cache `Qwen4-35B-A3B-MXFP8` (2,112 slots): final host wait `-34.2%` (`24.48 -> 16.11 us`), CPU phase `-1.3%`, wall tok/s `+0.81%` conv / `+0.41%` struct / `+0.28%` prose; `--wait-stats` CPU-late wait `-4.1%` | [Benchmark](docs/benchmarks/qwen4-cpu-misses/benchmark.md) |
-| **Qwen4-35B-A3B `sm_89` GPU Decode Path** (`f41047ca2`, [#1](https://github.com/marcellobarile/Basalt-RTX40/issues/1)) | 16B `cp.async.cg.L2::cache_hint` (`evict_first`) 2-stage MXFP8 MoE tiles + 100 KB SMEM carveout, `mid_chain_ada` 2048 + `skip_quant`, `hc_fused_a3b` fixes | MXFP8 4–8 row tile microbench `186–190 -> 407–426 GB/s`; `Qwen4-35B-A3B-MXFP8` `struct` `289.0 -> 299.8 tok/s` (`-1.04 ms/window`, `-4.0%`), `conv` `-0.56 ms/window`, `prose` `-0.34 ms/window` | [Benchmark](docs/benchmarks/qwen4-sm89-decode/benchmark.md) |
+| **Qwen4-35B-A3B Hybrid-CPU MXFP8 Miss Scheduling** (`ac427067d`, [#2](https://github.com/marcellobarile/Basalt-Ada-LTS/issues/2)) | Spread MXFP8 down-projection cuts across experts on hybrid CPUs so short cuts run last; skip file read-ahead worker when all routed misses are in RAM | Fixed-cache `Qwen4-35B-A3B-MXFP8` (2,112 slots): final host wait `-34.2%` (`24.48 -> 16.11 us`), CPU phase `-1.3%`, wall tok/s `+0.81%` conv / `+0.41%` struct / `+0.28%` prose; `--wait-stats` CPU-late wait `-4.1%` | [Benchmark](docs/benchmarks/qwen4-cpu-misses/benchmark.md) |
+| **Qwen4-35B-A3B `sm_89` GPU Decode Path** (`f41047ca2`, [#1](https://github.com/marcellobarile/Basalt-Ada-LTS/issues/1)) | 16B `cp.async.cg.L2::cache_hint` (`evict_first`) 2-stage MXFP8 MoE tiles + 100 KB SMEM carveout, `mid_chain_ada` 2048 + `skip_quant`, `hc_fused_a3b` fixes | MXFP8 4–8 row tile microbench `186–190 -> 407–426 GB/s`; `Qwen4-35B-A3B-MXFP8` `struct` `289.0 -> 299.8 tok/s` (`-1.04 ms/window`, `-4.0%`), `conv` `-0.56 ms/window`, `prose` `-0.34 ms/window` | [Benchmark](docs/benchmarks/qwen4-sm89-decode/benchmark.md) |
 | **CPU MoE Memory, L3 Warming & AVX2 Sparse Down** (`6ef6fb515`) | Shared MXFP8 activation prep with 1 KB L1 tile, multi-expert `CpuWarm` (up to 4 experts / 16 MiB), branchless register-tiled AVX2 sparse `W_down` | Mistral 5 Nano MXFP4 `+10.4%` CPU pool BW / `+10.5% to +11.0%` decode tok/s (`conv 110.5 -> 122.6`, `prose 115.2 -> 127.4`, matched `struct 395.7 -> 437.3`); Qwen4-35B-A3B-MXFP8 `+10.4%` pool BW (`-17% to -32%` CPU-late waits) | [Benchmark](docs/benchmarks/cpu-moe-memory/benchmark.md) |
 | **Adaptive Prompt Routing (`--short-read auto`)** (`2374a9e38`) | Dynamically routes short vs. long fresh prompt segments between decode windows and batched prefill from live timings | Mistral 5 Nano warm TTFT `-9.9%` across 6 prompt sizes (`-24.7%` on medium sizes; `6–14%` regression on two longer sizes); Qwen4 stays at 32 tokens within run variation | [Benchmark](docs/benchmarks/adaptive-short-read/benchmark.md) |
 
@@ -264,7 +271,7 @@ Measured on the RTX 4080 16 GB with `Qwen4-35B-A3B-NVFP4`, 262,144 context (sort
 
 ### Offline Benchmark Runner (Windows)
 
-Windows release archives bundle `Run-Basalt-RTX40-Bench.bat` and `Basalt-RTX40-offline-bench-v1.ps1` at the archive root. Run it to benchmark any pack in `models\` across 8K/16K/32K prefill and `conv`/`struct`/`prose` decode (3 passes, seed 1) and export JSON and Markdown reports into `benchmarks\`. See [Offline Benchmark](docs/offline-benchmark.md).
+Windows release archives bundle `Run-Basalt-Ada-LTS-Bench.bat` and `Basalt-Ada-LTS-offline-bench-v1.ps1` at the archive root. Run it to benchmark any pack in `models\` across 8K/16K/32K prefill and `conv`/`struct`/`prose` decode (3 passes, seed 1) and export JSON and Markdown reports into `benchmarks\`. See [Offline Benchmark](docs/offline-benchmark.md).
 
 ---
 
@@ -297,7 +304,7 @@ See [Qwen4-35B-A3B Guide](docs/models/qwen4-35b-a3b.md) and [Placement & Memory]
 
 ### Supported GPUs
 
-Basalt-RTX40 targets NVIDIA Ada Lovelace (`sm_89`) exclusively:
+Basalt-Ada-LTS targets NVIDIA Ada Lovelace (`sm_89`) exclusively:
 
 | Segment | Supported GPUs |
 | :--- | :--- |
@@ -338,17 +345,17 @@ The built-in web console ships with the **Ada Lithograph** dual dark/light theme
 
 | Dark Console — Stats & Adaptive Prompt Routing | Light Console — Live Requests |
 | :---: | :---: |
-| ![Basalt-RTX40 Dark Console](docs/img/console-dark.webp) | ![Basalt-RTX40 Light Console](docs/img/console-light.webp) |
+| ![Basalt-Ada-LTS Dark Console](docs/img/console-dark.webp) | ![Basalt-Ada-LTS Light Console](docs/img/console-light.webp) |
 
 <p align="center">
-  <img src="docs/img/requests-dark.webp" alt="Basalt-RTX40 Requests Inspector — Messages, Thinking, and Tool Calls" width="88%" />
+  <img src="docs/img/requests-dark.webp" alt="Basalt-Ada-LTS Requests Inspector — Messages, Thinking, and Tool Calls" width="88%" />
 </p>
 
 <details>
 <summary><strong>Benchmark &amp; Legacy Previews</strong></summary>
 <br />
 <div align="center">
-  <img src="docs/img/Benchmark_EN.gif" alt="Basalt-RTX40 Benchmark Preview" width="700" />
+  <img src="docs/img/Benchmark_EN.gif" alt="Basalt-Ada-LTS Benchmark Preview" width="700" />
   <br />
   <img src="docs/img/basalt-qwen4-35b-a3b.webp" alt="Qwen4-35B-A3B Benchmark Summary" width="400" />
 </div>

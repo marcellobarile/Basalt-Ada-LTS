@@ -10,7 +10,7 @@ Neither establishes that software is safe. Stop if your security software raises
    There is no verified public key for this fork in this checkout. Until you have one,
    [build from source](building.md). The original Basalt key belongs to a different project.
 2. Download `release.json`, `release.json.minisig` and your archive from the same
-   [fork release](https://github.com/marcellobarile/Basalt-RTX40/releases).
+   [Basalt-Ada-LTS release](https://github.com/marcellobarile/Basalt-Ada-LTS/releases).
 3. Run `minisign -Vm release.json -x release.json.minisig -P TRUSTED_PUBLIC_KEY` with that key.
    Stop on any error. Check schema 1, the intended tag and its commit against the source you selected.
 4. Find the exact archive name and platform in `assets`. Compare its byte size and full SHA-256
@@ -23,12 +23,12 @@ Neither establishes that software is safe. Stop if your security software raises
 ```json
 {
   "schema": 1,
-  "version": "0.3.21",
-  "tag": "Basalt-RTX40-v0.3.21",
+  "version": "0.5.0",
+  "tag": "Basalt-Ada-LTS-v0.5.0",
   "commit": "<40 hex digits>",
   "min_driver": 580,
   "assets": [
-    {"name": "basalt-rtx40-v0.3.21-linux-x64.tar.gz", "platform": "linux-x64", "size": 123456789,
+    {"name": "basalt-ada-lts-v0.5.0-linux-x64.tar.gz", "platform": "linux-x64", "size": 123456789,
      "sha256": "<64 hex digits>", "cuda_version": "13.0.2"}
   ]
 }
@@ -58,7 +58,7 @@ ignore file exclusions and scan archives. Capture their console output because d
 these scans do not appear in Defender history. If the image cannot run the scans, keep uploads
 blocked until a suitable runner is available.
 
-Create the tag named in `version-rtx40.txt` at the reviewed main commit and an empty draft release
+Create the tag named in `version-ada-lts.txt` at the reviewed main commit and an empty draft release
 for that tag. Dispatch the release workflow from main at that same commit. A separate Windows job runs
 [Defender](../tools/scan_release.ps1) on the ZIP and its extracted files. If the scanner cannot
 update, fails or reports a detection, investigate the run before retrying. The upload job checks

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Installs Basalt-RTX40 runtime dependencies on Windows:
+    Installs Basalt-Ada-LTS runtime dependencies on Windows:
       - NVIDIA cuBLAS 13 DLLs (cublas64_13.dll, cublasLt64_13.dll) into bin\
       - Optional FFmpeg shared DLLs (video input) into bin\
       - uv (if missing) and the locked Python environment (.venv via uv sync --locked)
@@ -22,7 +22,7 @@ $ErrorActionPreference = 'Stop'
 
 if ($Help) {
     Write-Host @"
-Basalt-RTX40 Windows Installer
+Basalt-Ada-LTS Windows Installer
 
 Usage:
   .\install.ps1 [-Root DIR] [-CudaVersion 13.0.2] [-Force] [-SkipFfmpeg] [-SkipUv] [-SkipDoctor]
@@ -85,7 +85,7 @@ function Download-File([string]$Url, [string]$DestPath) {
     $prev = $ProgressPreference
     $ProgressPreference = 'SilentlyContinue'
     try {
-        Invoke-WebRequest -Uri $Url -OutFile $DestPath -UseBasicParsing -Headers @{ 'User-Agent' = 'basalt-rtx40-install' }
+        Invoke-WebRequest -Uri $Url -OutFile $DestPath -UseBasicParsing -Headers @{ 'User-Agent' = 'basalt-ada-lts-install' }
     } finally {
         $ProgressPreference = $prev
     }
@@ -201,7 +201,7 @@ function Install-Cublas {
     $baseUrl = 'https://developer.download.nvidia.com/compute/cuda/redist'
     $manifestUrl = "$baseUrl/redistrib_$CudaVersion.json"
     Write-Info "Fetching NVIDIA CUDA $CudaVersion redistributable manifest..."
-    $manifest = Invoke-RestMethod -Uri $manifestUrl -UseBasicParsing -Headers @{ 'User-Agent' = 'basalt-rtx40-install' }
+    $manifest = Invoke-RestMethod -Uri $manifestUrl -UseBasicParsing -Headers @{ 'User-Agent' = 'basalt-ada-lts-install' }
     $pkg = $manifest.libcublas.'windows-x86_64'
     if (-not $pkg -or -not $pkg.relative_path) {
         throw "Could not find libcublas windows-x86_64 entry in $manifestUrl"
@@ -254,7 +254,7 @@ function Install-Ffmpeg {
     try {
         $apiUrl = 'https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest'
         Write-Info "Checking latest compatible FFmpeg LGPL shared build..."
-        $release = Invoke-RestMethod -Uri $apiUrl -UseBasicParsing -Headers @{ 'User-Agent' = 'basalt-rtx40-install' }
+        $release = Invoke-RestMethod -Uri $apiUrl -UseBasicParsing -Headers @{ 'User-Agent' = 'basalt-ada-lts-install' }
         $asset = $release.assets |
             Where-Object { $_.name -match '^ffmpeg-n([6-9])\.[0-9]+-latest-win64-lgpl-shared-.*\.zip$' } |
             Sort-Object { [int]([regex]::Match($_.name, '^ffmpeg-n([6-9])\.').Groups[1].Value) } -Descending |
@@ -354,4 +354,4 @@ Install-PythonEnv
 Run-Doctor
 
 Write-Host ""
-Write-Host "Basalt-RTX40 setup complete." -ForegroundColor Green
+Write-Host "Basalt-Ada-LTS setup complete." -ForegroundColor Green

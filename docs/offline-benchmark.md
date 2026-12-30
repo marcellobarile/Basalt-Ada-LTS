@@ -2,8 +2,8 @@
 
 The Windows release archive includes a click-to-run offline benchmark in its root:
 
-- `Run-Basalt-RTX40-Bench.bat`
-- `Basalt-RTX40-offline-bench-v1.ps1`
+- `Run-Basalt-Ada-LTS-Bench.bat`
+- `Basalt-Ada-LTS-offline-bench-v1.ps1`
 
 Verify the [archive](release-manifest.md) first. If local policy blocks PowerShell scripts, leave the policy in place and use `bin\basalt-bench.exe --help` directly.
 
@@ -57,18 +57,18 @@ The batch wrapper also honours `BASALT_BENCH_NO_PAUSE=1` for scripted runs.
 
 ```powershell
 # Interactive
-.\Run-Basalt-RTX40-Bench.bat
+.\Run-Basalt-Ada-LTS-Bench.bat
 
 # Standard run on one model and KV format
-powershell -NoProfile -File .\Basalt-RTX40-offline-bench-v1.ps1 `
+powershell -NoProfile -File .\Basalt-Ada-LTS-offline-bench-v1.ps1 `
   -ModelPath .\models\Qwen4-35B-A3B-NVFP4.basalt -Kv int8 -MaxContext 262144
 
 # Machine-readable check without loading the model
-powershell -NoProfile -File .\Basalt-RTX40-offline-bench-v1.ps1 `
+powershell -NoProfile -File .\Basalt-Ada-LTS-offline-bench-v1.ps1 `
   -ListKv -ModelPath .\models\Qwen4-35B-A3B-NVFP4.basalt
 
 # Optional engine flags
-powershell -NoProfile -File .\Basalt-RTX40-offline-bench-v1.ps1 `
+powershell -NoProfile -File .\Basalt-Ada-LTS-offline-bench-v1.ps1 `
   -ModelPath .\models\Qwen4-35B-A3B-NVFP4.basalt -Kv int8 `
   -EngineArgs "--resident-experts --ple-io direct --ram-reserve-mib 5120 --vram-reserve-mib 256 --pool-workers 23 --max-running 1"
 ```

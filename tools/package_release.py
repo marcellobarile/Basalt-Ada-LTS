@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Packs a built tree into the release archive: basalt-rtx40-<version>-<platform>.tar.gz (linux-*) or .zip (windows-*).
+"""Packs a built tree into the release archive: basalt-ada-lts-<version>-<platform>.tar.gz (linux-*) or .zip (windows-*).
 
 Run from a tree that has been built (the executables are in bin/). The archive holds one top-level directory with the
 executables, the server and the Python files it imports, the expert profiles, draft vocabularies and bench fixtures,
 pyproject.toml and uv.lock (`uv sync` in the unpacked folder makes the server's environment), the licences and the docs.
 No CUDA libraries and no Python environment are packed.
 
-    python tools/package_release.py --tag Basalt-RTX40-v0.1.0 --platform linux-x64 [--root DIR] [--out DIR]
+    python tools/package_release.py --tag Basalt-Ada-LTS-v0.5.0 --platform linux-x64 [--root DIR] [--out DIR]
 
-This line's tags are `Basalt-RTX40-v<major>.<minor>.<patch>` (an optional pre-release suffix such as `-beta.1` is
-allowed) and must equal `version-rtx40.txt` (the string the binaries report); the archive is
-`basalt-rtx40-v<major>.<minor>.<patch>[-<suffix>]-<platform>`. An older upstream-style tag
-(`v0.3.1`, `v0.5.7-rtx40.0.3`) still packs as `basalt-<tag>-<platform>` against project()'s version.
+This line's tags are `Basalt-Ada-LTS-v<major>.<minor>.<patch>` (an optional pre-release suffix such as `-beta.1` is
+allowed) and must equal `version-ada-lts.txt` (the string the binaries report); the archive is
+`basalt-ada-lts-v<major>.<minor>.<patch>[-<suffix>]-<platform>`. An older upstream-style tag
+(`v0.3.1`, `v0.5.7-ada.0.3`) still packs as `basalt-<tag>-<platform>` against project()'s version.
 
 Prints the archive's path.
 """
@@ -25,8 +25,8 @@ import zipfile
 from pathlib import Path
 
 EXECUTABLES = ("basalt", "basalt-bench", "basalt-device", "basalt-vision")
-RTX40_TAG = re.compile(r"Basalt-RTX40-(v\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)")   # this line's releases, optional -pre-release suffix
-LEGACY_TAG = re.compile(r"v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?")     # upstream-style tags from before the RTX40 names
+ADA_LTS_TAG = re.compile(r"Basalt-Ada-LTS-(v\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)")   # this line's releases, optional -pre-release suffix
+LEGACY_TAG = re.compile(r"v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?")     # upstream-style tags from before the Ada-LTS names
 PLATFORMS = ("linux-x64", "linux-arm64", "windows-x64", "windows-arm64")
 TOOLS = ("tools/tokenizer.py", "tools/model_file.py", "tools/migrations/config_v1_to_v2.py",
          "tools/gguf_reader.py", "tools/gguf_writer.py", "tools/ggufq.py")   # the converter's own imports
@@ -37,8 +37,8 @@ WINDOWS_FILES = (
     "install.ps1",
     "Uninstall-Basalt.bat",
     "uninstall.ps1",
-    "Run-Basalt-RTX40-Bench.bat",
-    "Basalt-RTX40-offline-bench-v1.ps1",
+    "Run-Basalt-Ada-LTS-Bench.bat",
+    "Basalt-Ada-LTS-offline-bench-v1.ps1",
 )
 LINUX_FILES = ("install.sh", "uninstall.sh")
 TREES = ("serve", "data/profiles", "data/draft-vocab", "data/bench", "docs", "tools/convert")
@@ -48,11 +48,11 @@ SKIP_SUFFIXES = (".pyc", ".dll", ".lib", ".exp", ".pdb")           # build artif
 
 def archive_name(tag: str, platform: str) -> str:
     """The packager and signer must agree on the exact filename, including prerelease suffixes."""
-    if platform not in PLATFORMS or not (RTX40_TAG.fullmatch(tag) or LEGACY_TAG.fullmatch(tag)):
+    if platform not in PLATFORMS or not (ADA_LTS_TAG.fullmatch(tag) or LEGACY_TAG.fullmatch(tag)):
         raise ValueError(f"invalid tag or platform: {tag!r}, {platform!r}")
     prefix = f"basalt-{tag}"
-    if RTX40_TAG.fullmatch(tag):
-        prefix = "basalt-rtx40-" + tag.removeprefix("Basalt-RTX40-")
+    if ADA_LTS_TAG.fullmatch(tag):
+        prefix = "basalt-ada-lts-" + tag.removeprefix("Basalt-Ada-LTS-")
     return f"{prefix}-{platform}" + (".zip" if platform.startswith("windows") else ".tar.gz")
 
 
@@ -101,15 +101,15 @@ def main() -> int:
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1], help="the built tree")
     ap.add_argument("--out", type=Path, default=Path("dist"))
     a = ap.parse_args()
-    rtx40 = RTX40_TAG.fullmatch(a.tag)
-    if not rtx40 and not LEGACY_TAG.fullmatch(a.tag):
-        sys.exit(f"package_release: tag {a.tag!r} is not of the form Basalt-RTX40-v0.1.0")
-    if rtx40:
-        # this line's own number is what the binaries report, in version-rtx40.txt; project() stays upstream's
-        reported = a.root / "version-rtx40.txt"
+    ada_lts = ADA_LTS_TAG.fullmatch(a.tag)
+    if not ada_lts and not LEGACY_TAG.fullmatch(a.tag):
+        sys.exit(f"package_release: tag {a.tag!r} is not of the form Basalt-Ada-LTS-v0.5.0")
+    if ada_lts:
+        # this line's own number is what the binaries report, in version-ada-lts.txt; project() stays upstream's
+        reported = a.root / "version-ada-lts.txt"
         shown = reported.read_text(encoding="utf-8").strip() if reported.is_file() else "missing"
         if shown != a.tag:
-            sys.exit(f"package_release: tag {a.tag} does not match version-rtx40.txt ({shown})")
+            sys.exit(f"package_release: tag {a.tag} does not match version-ada-lts.txt ({shown})")
     else:
         cmake_text = (a.root / "CMakeLists.txt").read_text(encoding="utf-8")
         version = re.search(r"project\(basalt VERSION (\S+)", cmake_text)

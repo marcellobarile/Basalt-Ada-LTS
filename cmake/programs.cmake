@@ -48,10 +48,10 @@ basalt_ship_to_bin(basalt)
 # the executable links cuBLAS, whose runtime DLL the hosted Windows runner lacks (only the development files are installed),
 # so it cannot start there; the Linux run covers the flag for every platform
 if(BUILD_TESTING AND NOT WIN32)
-  # the version this build reports: BASALT_REPORTED_VERSION is the fork's own line (version-rtx40.txt) and falls back to
+  # the version this build reports: BASALT_REPORTED_VERSION is this line's own version (version-ada-lts.txt) and falls back to
   # upstream's PROJECT_VERSION on a tree without it, so the flag is checked against what the binary actually prints.
-  # startup.cpp prefixes a "v" only when the string is bare (upstream's "0.6.2"); the fork's already reads
-  # "Basalt-RTX40-v0.3.1" and is printed as it is.
+  # startup.cpp prefixes a "v" only when the string is bare (upstream's "0.6.2"); this line's already reads
+  # "Basalt-Ada-LTS-v0.5.0" and is printed as it is.
   if(BASALT_REPORTED_VERSION MATCHES "^Basalt-")
     set(_version_expect "${BASALT_REPORTED_VERSION}")
   else()

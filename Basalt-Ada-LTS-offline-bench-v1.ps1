@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-    Basalt-RTX40 Offline Benchmark Runner (Windows)
+    Basalt-Ada-LTS Offline Benchmark Runner (Windows)
 
 .DESCRIPTION
     Runs the standard Basalt benchmark against one local model and writes raw JSON,
     a GitHub-flavoured Markdown table, and an X post draft. The script lives in the
-    root of the Basalt-RTX40 folder next to bin\, models\, and benchmarks\.
+    root of the Basalt-Ada-LTS folder next to bin\, models\, and benchmarks\.
 
     Defaults are fixed so different people measure the same workload:
       8K / 16K / 32K prefill, conv / struct / prose decode, 3 passes, seed 1.
@@ -16,7 +16,7 @@
     accepted list; nothing is hardcoded per model.
 
 .PARAMETER BenchRoot
-    Basalt-RTX40 folder. Defaults to the folder containing this script.
+    Basalt-Ada-LTS folder. Defaults to the folder containing this script.
 
 .PARAMETER ModelPath
     Full path to a .basalt model. If omitted, interactive selection lists
@@ -50,7 +50,7 @@
     -EngineArgs "--resident-experts --ple-io direct --ram-reserve-mib 5120"
 
 .PARAMETER OutDir
-    Output folder. Default: benchmarks\ in the Basalt-RTX40 root.
+    Output folder. Default: benchmarks\ in the Basalt-Ada-LTS root.
 
 .PARAMETER ListModels
     List models found under models\ and exit.
@@ -65,13 +65,13 @@
     Never prompt. Missing required choices fail with a message.
 
 .EXAMPLE
-    powershell -NoProfile -File .\Basalt-RTX40-offline-bench-v1.ps1
+    powershell -NoProfile -File .\Basalt-Ada-LTS-offline-bench-v1.ps1
 
 .EXAMPLE
-    .\Basalt-RTX40-offline-bench-v1.ps1 -ModelPath .\models\Qwen4-35B-A3B-NVFP4.basalt -Kv int8 -MaxContext 262144
+    .\Basalt-Ada-LTS-offline-bench-v1.ps1 -ModelPath .\models\Qwen4-35B-A3B-NVFP4.basalt -Kv int8 -MaxContext 262144
 
 .EXAMPLE
-    .\Basalt-RTX40-offline-bench-v1.ps1 -ListKv -ModelPath .\models\Qwen4-35B-A3B-NVFP4.basalt
+    .\Basalt-Ada-LTS-offline-bench-v1.ps1 -ListKv -ModelPath .\models\Qwen4-35B-A3B-NVFP4.basalt
 #>
 
 [CmdletBinding()]
@@ -255,7 +255,7 @@ if ([string]::IsNullOrWhiteSpace($Tasks)) { Write-Fail "Tasks must not be empty.
 
 if (-not $NoClear -and -not $NonInteractive) { Clear-Host }
 Write-Host "=========================================================" -ForegroundColor Cyan
-Write-Host "   Basalt-RTX40 Offline Benchmark Runner (Windows)       " -ForegroundColor Cyan
+Write-Host "   Basalt-Ada-LTS Offline Benchmark Runner (Windows)     " -ForegroundColor Cyan
 Write-Host "=========================================================" -ForegroundColor Cyan
 
 # --- 1. Root folder and executable ---

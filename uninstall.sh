@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Removes Basalt-RTX40 installed runtime artifacts on Linux (x64 and arm64):
+# Removes Basalt-Ada-LTS installed runtime artifacts on Linux (x64 and arm64):
 #   - Private Python environment (.venv/)
 #   - Installed NVIDIA cuBLAS 13 and FFmpeg shared libraries in bin/
 #   - User runtime cache and engine logs (~/.cache/basalt)
@@ -18,7 +18,7 @@ ASSUME_YES=0
 
 usage() {
     cat <<'EOF'
-Basalt-RTX40 Linux Uninstaller
+Basalt-Ada-LTS Linux Uninstaller
 
 Usage:
   ./uninstall.sh [--root DIR] [--keep-cache] [--keep-venv] [--keep-libs] [--remove-uv] [--dry-run] [-y|--yes]
@@ -126,7 +126,7 @@ HAS_VENV=0
 HAS_CACHE=0
 [[ "$KEEP_CACHE" -eq 0 && -n "$CACHE_DIR" && -d "$CACHE_DIR" ]] && HAS_CACHE=1
 
-step "Basalt-RTX40 uninstall plan (root: $ROOT)"
+step "Basalt-Ada-LTS uninstall plan (root: $ROOT)"
 [[ "$HAS_VENV" -eq 1 ]] && info "Python environment: $VENV_DIR"
 [[ "${#LIBS[@]}" -gt 0 ]] && info "Runtime libraries in bin/: ${#LIBS[@]} file(s)"
 [[ "$HAS_CACHE" -eq 1 ]] && info "User cache and logs: $CACHE_DIR"
@@ -140,7 +140,7 @@ fi
 info "Preserved: models/, basalt_config.json, and bin/basalt* executables"
 
 if [[ "$HAS_VENV" -eq 0 && "${#LIBS[@]}" -eq 0 && "$HAS_CACHE" -eq 0 && "$REMOVE_UV" -eq 0 ]]; then
-    printf '\nNothing to remove. Basalt-RTX40 runtime artifacts are already clean.\n'
+    printf '\nNothing to remove. Basalt-Ada-LTS runtime artifacts are already clean.\n'
     exit 0
 fi
 
@@ -188,7 +188,7 @@ printf '\n'
 if [[ "$DRY_RUN" -eq 1 ]]; then
     printf 'Dry run complete. No files were deleted.\n'
 else
-    printf 'Basalt-RTX40 runtime artifacts removed.\n'
+    printf 'Basalt-Ada-LTS runtime artifacts removed.\n'
     printf 'To delete the remaining folder (after backing up models/ and basalt_config.json if needed), run:\n'
     printf '  rm -rf %q\n' "$ROOT"
 fi

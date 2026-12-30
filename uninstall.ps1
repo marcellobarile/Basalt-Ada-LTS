@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Removes Basalt-RTX40 installed runtime artifacts on Windows:
+    Removes Basalt-Ada-LTS installed runtime artifacts on Windows:
       - Private Python environment (.venv\)
       - Installed NVIDIA cuBLAS 13 and FFmpeg shared DLLs in bin\
       - User runtime cache and engine logs (%USERPROFILE%\.cache\basalt)
@@ -25,7 +25,7 @@ $ErrorActionPreference = 'Stop'
 
 if ($Help) {
     Write-Host @"
-Basalt-RTX40 Windows Uninstaller
+Basalt-Ada-LTS Windows Uninstaller
 
 Usage:
   .\uninstall.ps1 [-Root DIR] [-KeepCache] [-KeepVenv] [-KeepLibs] [-RemoveUv] [-DryRun] [-Yes]
@@ -153,7 +153,7 @@ $hasVenv = (-not $KeepVenv) -and (Test-Path -LiteralPath $VenvDir)
 $hasCache = (-not $KeepCache) -and $CacheDir -and (Test-Path -LiteralPath $CacheDir)
 $uvFiles = if ($RemoveUv) { @(Get-UvFiles) } else { @() }
 
-Write-Step "Basalt-RTX40 uninstall plan (root: $Root)"
+Write-Step "Basalt-Ada-LTS uninstall plan (root: $Root)"
 if ($hasVenv) { Write-Info "Python environment: $VenvDir" }
 if ($libs.Count -gt 0) { Write-Info "Runtime libraries in bin\: $($libs.Count) file(s)" }
 if ($hasCache) { Write-Info "User cache and logs: $CacheDir" }
@@ -168,7 +168,7 @@ Write-Info "Preserved: models\, basalt_config.json, and bin\basalt*.exe"
 
 if (-not $hasVenv -and $libs.Count -eq 0 -and -not $hasCache -and -not $RemoveUv) {
     Write-Host ""
-    Write-Host "Nothing to remove. Basalt-RTX40 runtime artifacts are already clean." -ForegroundColor Green
+    Write-Host "Nothing to remove. Basalt-Ada-LTS runtime artifacts are already clean." -ForegroundColor Green
     exit 0
 }
 
@@ -218,7 +218,7 @@ Write-Host ""
 if ($DryRun) {
     Write-Host "Dry run complete. No files were deleted." -ForegroundColor Green
 } else {
-    Write-Host "Basalt-RTX40 runtime artifacts removed." -ForegroundColor Green
+    Write-Host "Basalt-Ada-LTS runtime artifacts removed." -ForegroundColor Green
     Write-Host "To delete the remaining folder (after backing up models\ and basalt_config.json if needed), run:"
     Write-Host "  Remove-Item -LiteralPath '$Root' -Recurse -Force"
 }

@@ -2,7 +2,7 @@
 """Writes release.json, the manifest of a release: the version, tag and commit, the CUDA toolkit and the lowest NVIDIA driver
 release it needs, and the name, size and SHA-256 of every archive attached to the release.
 
-    python tools/release_manifest.py --tag Basalt-RTX40-v0.3.20 --commit SHA --assets DIR --meta DIR --out release.json
+    python tools/release_manifest.py --tag Basalt-Ada-LTS-v0.5.0 --commit SHA --assets DIR --meta DIR --out release.json
 
 Every file in --assets is an asset; the manifest and its signature are written elsewhere. --meta holds one
 `<platform>.json` per archive, written by that archive's build job: {"cuda_version": "13.0.2"}, the toolkit it was built
@@ -17,7 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-from package_release import LEGACY_TAG, PLATFORMS, RTX40_TAG, archive_name
+from package_release import ADA_LTS_TAG, LEGACY_TAG, PLATFORMS, archive_name
 
 
 def sha256_of(path: Path) -> str:
@@ -29,7 +29,7 @@ def sha256_of(path: Path) -> str:
 
 
 def manifest(tag: str, commit: str, assets: Path, meta: Path, min_driver: int) -> dict:
-    m = RTX40_TAG.fullmatch(tag)
+    m = ADA_LTS_TAG.fullmatch(tag)
     if not m and not LEGACY_TAG.fullmatch(tag):
         raise ValueError(f"invalid release tag {tag!r}")
     version = (m[1] if m else tag)[1:]

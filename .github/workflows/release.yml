@@ -1,13 +1,13 @@
 name: release
 
 # workflow_dispatch builds one archive per platform from the existing release's tag and attaches them to it
-# (`tag` is its tag, e.g. Basalt-RTX40-v0.1.0). Publishing a release does not start this workflow: the draft's
+# (`tag` is its tag, e.g. Basalt-Ada-LTS-v0.5.0). Publishing a release does not start this workflow: the draft's
 # archives are built here before publishing, so publishing must not start a second build.
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing release tag to build and attach to (Basalt-RTX40-v0.1.0)"
+        description: "Existing release tag to build and attach to (Basalt-Ada-LTS-v0.5.0)"
         required: true
         type: string
 
@@ -39,8 +39,8 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$GITHUB_REF" == refs/heads/main ]]
-          [[ "$TAG" =~ ^Basalt-RTX40-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]
-          [[ "$TAG" == "$(cat version-rtx40.txt)" ]]
+          [[ "$TAG" =~ ^Basalt-Ada-LTS-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]
+          [[ "$TAG" == "$(cat version-ada-lts.txt)" ]]
           commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
           [[ "$commit" == "$GITHUB_SHA" ]]
           python3 tools/check_changelog.py

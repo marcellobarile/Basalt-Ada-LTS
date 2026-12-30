@@ -1,6 +1,6 @@
 # Installation Guide
 
-This guide covers installing **Basalt-RTX40** from a verified release archive, configuring runtime dependencies (automatically or manually), deploying via Docker, and validating your first served model.
+This guide covers installing **Basalt-Ada-LTS** from a verified release archive, configuring runtime dependencies (automatically or manually), deploying via Docker, and validating your first served model.
 
 If your environment requires building from source (for example, Ubuntu 22.04 with glibc 2.35, custom toolchains, or strict source-only provenance policies), follow [Building from Source](building.md).
 
@@ -25,7 +25,7 @@ Run `nvidia-smi` first to confirm your GPU and driver version. Note that the CUD
 
 ## 2. Download and Verify the Release Archive
 
-1. Open [Basalt-RTX40 Releases](https://github.com/marcellobarile/Basalt-RTX40/releases) and expand **Assets**.
+1. Open [Basalt-Ada-LTS Releases](https://github.com/marcellobarile/Basalt-Ada-LTS/releases) and expand **Assets**.
 2. Download the archive for your platform (`windows-x64.zip`, `linux-x64.tar.gz`, or `linux-arm64.tar.gz`) together with `release.json` and `release.json.minisig`.
 3. **Verify before extracting** (see [Release Manifest](release-manifest.md) for full details):
    - Verify the Ed25519 manifest signature with the maintainer's independently obtained minisign public key:
@@ -35,13 +35,13 @@ Run `nvidia-smi` first to confirm your GPU and driver version. Note that the CUD
    - Compare the archive's SHA-256 hash and exact byte size against its entry in `release.json`:
      ```powershell
      # Windows (PowerShell)
-     Get-FileHash -Algorithm SHA256 -LiteralPath .\basalt-rtx40-vX.Y.Z-windows-x64.zip
-     (Get-Item .\basalt-rtx40-vX.Y.Z-windows-x64.zip).Length
+     Get-FileHash -Algorithm SHA256 -LiteralPath .\basalt-ada-lts-vX.Y.Z-windows-x64.zip
+     (Get-Item .\basalt-ada-lts-vX.Y.Z-windows-x64.zip).Length
      ```
      ```bash
      # Linux
-     sha256sum basalt-rtx40-vX.Y.Z-linux-x64.tar.gz
-     stat -c %s basalt-rtx40-vX.Y.Z-linux-x64.tar.gz
+     sha256sum basalt-ada-lts-vX.Y.Z-linux-x64.tar.gz
+     stat -c %s basalt-ada-lts-vX.Y.Z-linux-x64.tar.gz
      ```
 4. Extract the archive and open a terminal in the extracted top-level directory containing `bin/`, `serve/`, `pyproject.toml`, and `uv.lock`.
 
@@ -198,7 +198,7 @@ Stop the server with `Ctrl+C`. On subsequent runs, start directly from Step 5.3.
 
 ## 7. Uninstalling
 
-Basalt-RTX40 is portable and creates no Windows Registry entries, system services, or root-owned files.
+Basalt-Ada-LTS is portable and creates no Windows Registry entries, system services, or root-owned files.
 
 ### Automated Uninstall Script
 
@@ -235,13 +235,13 @@ To prevent accidental data loss, `models/`, `basalt_config.json`, and `bin/basal
 ```powershell
 # Windows (PowerShell)
 Remove-Item -LiteralPath "$env:USERPROFILE\.cache\basalt" -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item -LiteralPath "C:\path\to\basalt-rtx40-vX.Y.Z-windows-x64" -Recurse -Force
+Remove-Item -LiteralPath "C:\path\to\basalt-ada-lts-vX.Y.Z-windows-x64" -Recurse -Force
 ```
 
 ```bash
 # Linux
 rm -rf ~/.cache/basalt
-rm -rf /path/to/basalt-rtx40-vX.Y.Z-linux-x64
+rm -rf /path/to/basalt-ada-lts-vX.Y.Z-linux-x64
 ```
 
 For Docker deployments, remove the container and image (`docker rm -f basalt && docker rmi basalt`), and delete your mounted `appdata/basalt/` directory if you no longer need the logs or conversation cache.

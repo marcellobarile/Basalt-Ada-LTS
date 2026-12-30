@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Basalt-RTX40 Uninstall
+title Basalt-Ada-LTS Uninstall
 "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0uninstall.ps1" %*
 set "RC=%errorlevel%"
 echo.

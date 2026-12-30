@@ -14,7 +14,7 @@ body:
     attributes:
       label: Engine version
       description: Output of `basalt --version` (or `bin\basalt.exe --version`)
-      placeholder: Basalt-RTX40-v0.3.6
+      placeholder: Basalt-Ada-LTS-v0.5.0
     validations:
       required: true
   - type: input

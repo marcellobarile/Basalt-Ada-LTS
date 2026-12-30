@@ -16,8 +16,8 @@ environment and installs a Python 3.12-3.14 where there is none.
 
 ## Release archives
 
-[Verify](release-manifest.md) the archive before extraction. The release workflow builds `basalt-rtx40-vX.Y.Z-linux-x64.tar.gz`, `basalt-rtx40-vX.Y.Z-linux-arm64.tar.gz` (Ada builds on Arm hosts) and
-`basalt-rtx40-vX.Y.Z-windows-x64.zip`: `bin/` (`basalt`, `basalt-bench`, `basalt-device`,
+[Verify](release-manifest.md) the archive before extraction. The release workflow builds `basalt-ada-lts-vX.Y.Z-linux-x64.tar.gz`, `basalt-ada-lts-vX.Y.Z-linux-arm64.tar.gz` (Ada builds on Arm hosts) and
+`basalt-ada-lts-vX.Y.Z-windows-x64.zip`: `bin/` (`basalt`, `basalt-bench`, `basalt-device`,
 `basalt-vision`), `serve/`, `tools/` (what the server imports), `data/`, `docs/`, `pyproject.toml`, `uv.lock` and the licences.
 They hold no CUDA libraries and no Python environment. Needs:
 
@@ -46,7 +46,7 @@ They hold no CUDA libraries and no Python environment. Needs:
   installs a Python 3.12-3.14 when the machine has none:
 
 ```sh
-cd basalt-rtx40-vX.Y.Z-linux-x64                   # tar xzf the archive first; on Windows unzip it
+cd basalt-ada-lts-vX.Y.Z-linux-x64                   # tar xzf the archive first; on Windows unzip it
 uv sync --locked
 bin/basalt doctor                            # the driver, the GPU, cuBLAS, FFmpeg and the Python packages, one line per problem
 ```

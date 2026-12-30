@@ -42,8 +42,8 @@ def test_package_includes_bench_device_helper(tmp_path, windows, monkeypatch):
         assert (rel in names) == (not windows)
         assert (rel in executables) == (not windows)
 
-    tag = "Basalt-RTX40-v0.3.21-beta.1"
-    (tmp_path / "version-rtx40.txt").write_text(tag)
+    tag = "Basalt-Ada-LTS-v0.5.0-beta.1"
+    (tmp_path / "version-ada-lts.txt").write_text(tag)
     platform = "windows-x64" if windows else "linux-arm64"
     out = tmp_path / "dist"
     monkeypatch.setattr(sys, "argv", ["package_release", "--tag", tag, "--root", str(tmp_path),
@@ -51,9 +51,9 @@ def test_package_includes_bench_device_helper(tmp_path, windows, monkeypatch):
     assert package.main() == 0
     (tmp_path / f"{platform}.json").write_text('{"cuda_version":"13.0.2"}')
     manifest = rm.manifest(tag, SHA, out, tmp_path, 580)
-    assert manifest["version"] == "0.3.21-beta.1"
+    assert manifest["version"] == "0.5.0-beta.1"
     asset, = manifest["assets"]
-    top = f"basalt-rtx40-v0.3.21-beta.1-{platform}"
+    top = f"basalt-ada-lts-v0.5.0-beta.1-{platform}"
     assert asset["name"] == top + (".zip" if windows else ".tar.gz")
     archive = out / asset["name"]
     assert asset["sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
@@ -115,14 +115,14 @@ def test_stray_file_missing_sidecar_and_empty_folder(tmp_path):
 
 
 @pytest.mark.parametrize("filename", [
-    "basalt-rtx40-v0.3.19-windows-x64.zip", "basalt-v0.3.20-windows-x64.zip",
-    "basalt-rtx40-v0.3.20-windows-x64.tar.gz", "basalt-rtx40-v0.3.20-linux-x64.zip",
-    "basalt-rtx40-v0.3.20-unknown.zip",
+    "basalt-ada-lts-v0.4.9-windows-x64.zip", "basalt-v0.5.0-windows-x64.zip",
+    "basalt-ada-lts-v0.5.0-windows-x64.tar.gz", "basalt-ada-lts-v0.5.0-linux-x64.zip",
+    "basalt-ada-lts-v0.5.0-unknown.zip",
 ])
-def test_rtx40_manifest_refuses_mismatched_asset(tmp_path, filename):
+def test_ada_lts_manifest_refuses_mismatched_asset(tmp_path, filename):
     (tmp_path / filename).write_bytes(b"wrong")
     with pytest.raises(ValueError, match="not a release archive"):
-        rm.manifest("Basalt-RTX40-v0.3.20", SHA, tmp_path, tmp_path, 580)
+        rm.manifest("Basalt-Ada-LTS-v0.5.0", SHA, tmp_path, tmp_path, 580)
 
 
 @pytest.mark.skipif(not shutil.which("jq") or not shutil.which("bash"), reason="requires release runner tools")
@@ -137,7 +137,7 @@ def test_release_requires_all_platforms_and_exact_scanned_zip(tmp_path):
     meta = tmp_path / "meta"
     dist.mkdir()
     meta.mkdir()
-    tag = "Basalt-RTX40-v0.3.20"
+    tag = "Basalt-Ada-LTS-v0.5.0"
     for row in jobs["build"]["strategy"]["matrix"]["include"]:
         platform = row["platform"]
         (dist / package.archive_name(tag, platform)).write_bytes(platform.encode())
@@ -170,7 +170,7 @@ def test_release_signs_and_verifies_the_named_signature(tmp_path):
         subprocess.run(["minisign", "-G", "-W", "-s", secret, "-p", "test.pub"], cwd=tmp_path, check=True)
         public = (tmp_path / "test.pub").read_text().splitlines()[-1]
         env = dict(os.environ, SIGN_KEY=secret.read_text(), PUBLIC_KEY=public, RUNNER_TEMP=".",
-                   TAG="Basalt-RTX40-v0.3.20")
+                   TAG="Basalt-Ada-LTS-v0.5.0")
     finally:
         secret.unlink(missing_ok=True)
     manifest = tmp_path / "release.json"
@@ -191,7 +191,7 @@ def test_install_ps1_copies_local_cublas_into_bin(tmp_path):
         ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Help"],
         capture_output=True, text=True, check=False,
     )
-    assert help_run.returncode == 0 and "Basalt-RTX40 Windows Installer" in help_run.stdout
+    assert help_run.returncode == 0 and "Basalt-Ada-LTS Windows Installer" in help_run.stdout
 
     fake_cuda = tmp_path / "cuda"
     (fake_cuda / "bin" / "x64").mkdir(parents=True)
@@ -220,7 +220,7 @@ def test_install_sh_syntax_and_help():
     assert subprocess.run(["bash", "-n", str(script)], check=False).returncode == 0
     if sys.platform != "win32":
         help_run = subprocess.run(["bash", str(script), "--help"], capture_output=True, text=True, check=False)
-        assert help_run.returncode == 0 and "Basalt-RTX40 Linux Installer" in help_run.stdout
+        assert help_run.returncode == 0 and "Basalt-Ada-LTS Linux Installer" in help_run.stdout
 
 
 @pytest.mark.skipif(sys.platform != "win32" or not shutil.which("powershell.exe"), reason="Windows PowerShell test")
@@ -231,7 +231,7 @@ def test_uninstall_ps1_removes_runtime_and_preserves_user_data(tmp_path):
         ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Help"],
         capture_output=True, text=True, check=False,
     )
-    assert help_run.returncode == 0 and "Basalt-RTX40 Windows Uninstaller" in help_run.stdout
+    assert help_run.returncode == 0 and "Basalt-Ada-LTS Windows Uninstaller" in help_run.stdout
 
     install_root = tmp_path / "install"
     (install_root / "bin").mkdir(parents=True)
@@ -285,4 +285,4 @@ def test_uninstall_sh_syntax_and_help():
     assert subprocess.run(["bash", "-n", str(script)], check=False).returncode == 0
     if sys.platform != "win32":
         help_run = subprocess.run(["bash", str(script), "--help"], capture_output=True, text=True, check=False)
-        assert help_run.returncode == 0 and "Basalt-RTX40 Linux Uninstaller" in help_run.stdout
+        assert help_run.returncode == 0 and "Basalt-Ada-LTS Linux Uninstaller" in help_run.stdout

@@ -1,8 +1,8 @@
-# Contributing to Basalt-RTX40
+# Contributing to Basalt-Ada-LTS
 
-Thank you for your interest in contributing to Basalt-RTX40!
+Thank you for your interest in contributing to Basalt-Ada-LTS!
 
-Basalt-RTX40 is an independent adaptation of [Basalt](https://github.com/jesdga95/basalt), dedicated to NVIDIA Ada Lovelace architecture (`sm_89`) on the NVIDIA RTX 40-Series GPU lineup.
+Basalt-Ada-LTS is an independent, verification-gated adaptation of [Basalt](https://github.com/jesdga95/basalt) (originally derived from [FahadAlAlawi/Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40)), dedicated to NVIDIA Ada Lovelace architecture (`sm_89`).
 
 The goal is to make high-performance local LLM inference accessible to RTX 40-Series users through continued development, testing, optimization, and community collaboration.
 
@@ -10,7 +10,7 @@ Contributions of all kinds are welcome, whether you are a developer, hardware en
 
 ## Ways to Contribute
 
-There are several ways to help improve Basalt-RTX40:
+There are several ways to help improve Basalt-Ada-LTS:
 
 ### 1. Bug Reports
 
@@ -18,7 +18,7 @@ Found a problem? Please report it through [GitHub Issues](../../issues).
 
 Include the following information whenever possible:
 
-- Basalt-RTX40 version.
+- Basalt-Ada-LTS version.
 - GPU model and VRAM capacity.
 - Operating system.
 - NVIDIA driver and CUDA version.
@@ -91,7 +91,7 @@ All contributions are subject to review before merging.
 
 ## Important Scope
 
-Basalt-RTX40 is specifically maintained for NVIDIA Ada Lovelace architecture (`sm_89`).
+Basalt-Ada-LTS is specifically maintained for NVIDIA Ada Lovelace architecture (`sm_89`).
 
 - Supported target: NVIDIA Ada Lovelace (`sm_89`), NVIDIA RTX 40-Series.
 - Architecture scope: `sm_89` only.
@@ -103,7 +103,7 @@ Please keep proposed changes aligned with the project's Ada-only direction.
 
 You do not need to be a developer to contribute.
 
-Testing models, sharing benchmark results, reporting issues, and providing feedback from real-world usage all help make Basalt-RTX40 better.
+Testing models, sharing benchmark results, reporting issues, and providing feedback from real-world usage all help make Basalt-Ada-LTS better.
 
 Every contribution is appreciated.
 

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Basalt-RTX40 is a fork of Basalt that runs on NVIDIA Ada GPUs (compute capability 8.9, `sm_89`) on Linux and
+Basalt-Ada-LTS is a verification-gated Ada Lovelace (`sm_89`) release line derived from Basalt that runs on Linux and
 Windows. This project targets NVIDIA Ada Lovelace (`sm_89`) GPUs only. The C++/CUDA engine is in `src/` and
 `include/`, each model's own code under `src/models/<model>`, and the Python server with an OpenAI- and
 Anthropic-compatible API is in `serve/`.

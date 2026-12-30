@@ -17,14 +17,14 @@ if("${CMAKE_PROJECT_TOP_LEVEL_INCLUDES}" STREQUAL "")
 endif()
 basalt_check_host_compiler()
 include(cmake/target_arch.cmake)
-# What the binaries report in their logs and bench JSON: this line's own version ("Basalt-RTX40-v<major>.<minor>.<patch>"
-# from version-rtx40.txt, a numbering independent of upstream's) so a build identifies the fork, falling back to
+# What the binaries report in their logs and bench JSON: this line's own version ("Basalt-Ada-LTS-v<major>.<minor>.<patch>"
+# from version-ada-lts.txt, a numbering independent of upstream's) so a build identifies this release line, falling back to
 # upstream's number on a tree without the file. project() VERSION above stays upstream's, so merges never fight over it.
 set(BASALT_REPORTED_VERSION "${PROJECT_VERSION}")
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/version-rtx40.txt")
-  file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/version-rtx40.txt" _rtx40_version LIMIT_COUNT 1)
-  if(_rtx40_version)
-    string(STRIP "${_rtx40_version}" BASALT_REPORTED_VERSION)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/version-ada-lts.txt")
+  file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/version-ada-lts.txt" _ada_lts_version LIMIT_COUNT 1)
+  if(_ada_lts_version)
+    string(STRIP "${_ada_lts_version}" BASALT_REPORTED_VERSION)
   endif()
 endif()
 # The architectures the build holds device code for (include/basalt/build_archs.hpp): the engine refuses a card of
@@ -39,7 +39,7 @@ add_compile_definitions($<$<COMPILE_LANGUAGE:CUDA>:BASALT_ARCH_BELOW_SM90=1>)
 add_compile_definitions(NOMINMAX)
 # The version reaches the sources that print it as a header (on the include path of the targets that hold them), not
 # as a definition on every compile command: a new version recompiles those sources alone.  Ada fork: the header
-# carries this tree's own version, read from version-rtx40.txt above, not project()'s.
+# carries this tree's own version, read from version-ada-lts.txt above, not project()'s.
 file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/generated/basalt_version.h
      CONTENT "#define BASALT_VERSION \"@BASALT_REPORTED_VERSION@\"\n" @ONLY)
 
