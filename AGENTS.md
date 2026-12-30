@@ -1,22 +1,64 @@
 # AGENTS.md
 
-Basalt-Ada-LTS is a verification-gated Ada Lovelace (`sm_89`) release line derived from Basalt that runs on Linux and
-Windows. This project targets NVIDIA Ada Lovelace (`sm_89`) GPUs only. The C++/CUDA engine is in `src/` and
-`include/`, each model's own code under `src/models/<model>`, and the Python server with an OpenAI- and
-Anthropic-compatible API is in `serve/`.
+Basalt-Ada-LTS is an independent, verification-gated Ada Lovelace (`sm_89`) release line derived from Basalt that runs
+on Linux and Windows. This project targets NVIDIA Ada Lovelace (`sm_89`) GPUs only. Its mission is predictable
+correctness, measurable performance, and verifiable release security. The C++/CUDA engine is in `src/` and `include/`,
+each model's own code under `src/models/<model>`, and the Python server with an OpenAI- and Anthropic-compatible API is
+in `serve/`.
 
-## Rules
+## Engineering Principles
 
-[CONTRIBUTING.md](CONTRIBUTING.md) is the project's rulebook and applies to agents in full: scope, platform and model layering, one fast path, what every change must include, benchmark hygiene, commits and docs. The rules below are only for agents.
+[CONTRIBUTING.md](CONTRIBUTING.md) is the project's rulebook and applies to agents in full: scope, platform and model
+layering, one fast path, what every change must include, benchmark hygiene, commits and docs. The rules below are
+mandatory for agents.
 
-- **Design the end state first.** Before writing code, design the architecture properly and read similar code. If a model already implements the feature, reuse that logic or make it shared. Do not propose features or improvements before testing them and checking the architecture.
-- **Flag odd numbers.** Sanity-check every result before reporting it (size against speed, run-to-run spread, earlier numbers) and report anything odd with its suspected cause.
-- **Read before answering.** Check the code, docs and existing results before stating a fact about Basalt.
-- **Prevent duplicate PRs and require evidence.** Before proposing or opening a PR, check open issues and PRs for the same work. Don't claim ABBA or KLD validation is complete unless the underlying run evidence is available, verifiable, and tied to the candidate and baseline revisions.
+### 1. Upstream Intake & `sm_89` Correctness Gate
+- **Never merge upstream blindly.** Upstream Basalt primarily targets `sm_90+`/Blackwell. Treat every upstream sync or
+  cherry-pick as untrusted until audited on `sm_89`.
+- **Audit every architecture boundary.** When a diff touches CUDA kernels, PTX helpers, or `verify/` runtime code,
+  inspect every `__CUDA_ARCH__ >= 900`, `BASALT_CUDA_CC >= 90`, and `major >= 9` guard (including `ptx_async.cuh`,
+  heads, MoE tiles, GDN/attention fallbacks, and stream setup). Verify that `sm_89` fallback kernels still match any
+  updated contract and that `sm_80+` PTX primitives are not accidentally gated behind `sm_90`.
+- **Require hardware parity on `sm_89`.** Compiling is not verification. Run the affected model and kernel parity tests
+  (including `qwen4exp_sm89_verify_regression_test` and relevant `*_parity` binaries) on an Ada (`sm_89`) GPU before
+  claiming a change or sync is ready.
+- **Add a regression test for every bug fix.** Every correctness or performance regression fix must add a focused test
+  that fails without the fix.
+
+### 2. Scientific Performance Discipline
+- **Benchmark every release in ABBA order.** Before tagging or publishing a release, run `tools/release_bench.py` on
+  Ada (`sm_89`) against the previous release in interleaved `A1, B1, B2, A2` order and include the Markdown comparison
+  table in the release notes.
+- **Enforce regression thresholds.** Any throughput drop over 3% or draft-acceptance drop over 2 percentage points
+  blocks release until its root cause is isolated and either fixed or documented with verifiable evidence tied to exact
+  commits.
+- **Flag odd numbers.** Sanity-check every measurement (size against speed, stage timings, cache hit rates, run-to-run
+  spread, power limit) before reporting it. Trace anomalies to their hardware or kernel root cause instead of dismissing
+  them as noise.
+- **Require verifiable evidence.** Never claim ABBA, parity, or KLD validation is complete unless the underlying run
+  output is available, reproducible, and tied to the candidate and baseline revisions.
+
+### 3. Security & Supply-Chain Assurance
+- **Keep every release gate intact.** Releases must flow through `.github/workflows/release.yml` with clean uncached
+  builds, Windows Defender scanning (`tools/scan_release.ps1`) digest-pinned to the uploaded Windows archive,
+  `release.json` manifest generation, and Ed25519 `minisign` signing (`release.json.minisig`).
+- **Never weaken security controls.** Do not bypass Defender scans, disable signature or SHA-256 checks, unlock
+  `uv.lock`, weaken Docker or server auth defaults, or advise users to disable antivirus protection.
+- **Audit supply-chain and script surfaces.** Review every edit to installers (`install.*`, `uninstall.*`), workflows,
+  network fetches, or subprocess execution for injection, path traversal, unpinned downloads, and unsafe defaults.
+
+### 4. Architecture, Hygiene & Git Workflow
+- **Design the end state first.** Read similar code and design the architecture before editing. Reuse or share existing
+  implementations instead of duplicating fast paths. Do not propose features or optimizations before checking the
+  architecture and testing them.
+- **Read before answering.** Verify every claim against source code, logs, or measurements before stating a fact.
+- **Run repository gates before committing.** Keep `tools/check_file_lines.py`, `tools/check_model_layering.py`, and
+  `pytest tools/test_release_manifest.py tools/test_release_bench.py` passing. Keep `version-ada-lts.txt` pure LF and
+  matching the `Basalt-Ada-LTS-v*` tag format.
+- **Prevent duplicate work.** Check open issues and PRs before opening a new one.
 - **No amends, no force-pushes.** Always make new commits.
-- **PR merges.** Use rebase and merge so commit messages keep their titles (prefer rebase and merge for larger commits; squash is fine for smaller commits).
-- **Keep changes public-ready.** Do not publish or push changes without maintainer approval.
-- **Benchmark every release.** Before publishing a release, run `tools/release_bench.py` on Ada (`sm_89`) against the previous release (`A1, B1, B2, A2` ABBA order) and include the Markdown comparison table in the release notes. Investigate any throughput drop over 3% or draft-acceptance drop over 2 percentage points before publishing.
+- **PR merges.** Use rebase and merge for larger commits so commit titles stay intact; squash is fine for small fixes.
+- **Keep changes public-ready.** Do not push, tag, or publish releases without maintainer approval.
 - **Don't write tools nobody asked for.**
 
 ## Where things live
