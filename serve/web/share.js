@@ -4,7 +4,7 @@
    clean. The card is always English: it is an image to post, and the canvas fonts are Geist's Latin subset.
    BTShare.open({ model, dec, pre, gpu, cpu, build }) draws the best card from topbar.js; with bench (bench.js's result) it draws the Bench card, and again adds a Run again button.
    Both cards have a second look, Salty's (drawSalty), where he moves on screen; Switch style flips between the two. */
-const BRAND = "Basalt-RTX40";
+const BRAND = "Basalt-Ada-LTS";
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function makeNoise(seed){const r=mulberry(seed),P=[];for(let i=0;i<256*256;i++)P.push(r());
  const g=(x,y)=>P[((y&255)<<8)|(x&255)],sm=t=>t*t*(3-2*t);
@@ -128,7 +128,7 @@ function drawLithoChrome(x, W, H, seedIn, d) {
  x.fillStyle = "#8696AC";
  x.fillText(d.build ? `${d.date}  \u00b7  ${d.build}` : d.date, L, 592);
  x.textAlign = "right";
- x.fillText("Basalt-RTX40", W - L, 592);
+ x.fillText(BRAND, W - L, 592);
  x.textAlign = "left";
 }
 function drawBench(c,d){
