@@ -6,9 +6,11 @@
 // fit the spare and one that follows another all end with the same bytes.
 #include "basalt/core/checkpoint_transfer.hpp"
 #include "basalt/core/device_copy.hpp"
+#include "basalt/platform/checkpoint_copy.hpp"
 #include "basalt/platform/memory.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <random>
@@ -62,11 +64,45 @@ struct Device {
         return out;
     }
 };
+
+// A large pageable checkpoint must split even when the last chunk is uneven.
+// Count the chunks directly so a busy CI host cannot make the test flaky.
+void check_large_checkpoint_copy() {
+    constexpr size_t bytes = (size_t(63) << 20) + 37;
+    std::atomic<size_t> chunks{0}, copied{0};
+    basalt::platform::for_each_checkpoint_chunk(bytes, [&](size_t, size_t n) {
+        ++chunks;
+        copied += n;
+    });
+    check(copied == bytes, "the chunks cover the checkpoint");
+    if constexpr (basalt::platform::kBoundHostRegistration)
+        check(chunks > 1 && chunks <= 8, "large pageable checkpoints use bounded parallel copies");
+    else
+        check(chunks == 1, "unbounded hosts keep a single copy");
+    chunks = 0;
+    basalt::platform::for_each_checkpoint_chunk(4096, [&](size_t, size_t) { ++chunks; });
+    check(chunks == 1, "small checkpoints keep a single copy");
+
+    Device d;
+    d.add(bytes);
+    d.fill(11);
+    const auto expected = d.read();
+    std::vector<uint8_t> dest(bytes + 2, 0x5a);
+    CheckpointDeferral save;
+    std::string err;
+    check(save.reserve(bytes, err), "reserve the large checkpoint");
+    check(save.save({{dest.data() + 1, d.regions()}}, nullptr, dest.data(), err), "save the unaligned checkpoint");
+    if (save.bounce_capacity() >= bytes) check(save.pending() == dest.data(), "the large save is deferred");
+    check(save.finish(err), "finish the large save");
+    check(dest.front() == 0x5a && dest.back() == 0x5a, "the copy preserves both guard bytes");
+    check(std::equal(expected.begin(), expected.end(), dest.begin() + 1), "the large checkpoint matches byte for byte");
+}
 }  // namespace
 
 int main() {
     int n_dev = 0;
     if (cudaGetDeviceCount(&n_dev) != cudaSuccess || n_dev == 0) { std::puts("no CUDA device: skipped"); return 77; }
+    check_large_checkpoint_copy();
     std::string err;
 
     // 130 small regions of odd sizes and a few of 600 KiB: about 12 MiB, like a deep model's rings and compressors

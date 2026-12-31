@@ -86,6 +86,60 @@ struct FakeLoanEvents {
     }
 };
 
+void mixed_loan_return() {
+    const std::vector<LentEntry> original{{3, 10}, {0, 12}, {2, 11}, {1, 13}};
+    const std::vector<LentEntry> pinned{{3, 10}, {2, 11}}, other{{0, 12}, {1, 13}};
+    uint8_t bytes[4]{};
+    std::vector<const uint8_t*> blobs{nullptr, nullptr, bytes + 2, bytes + 3};
+    std::vector<int32_t> residency(4, -1);
+    auto lent = original;
+    int copies = 0;
+    bool landed = false;
+    auto refill = [&](const std::vector<LentEntry>& entries) {
+        ++copies;
+        CHECK(entries == other);
+        CHECK(residency == std::vector<int32_t>(4, -1));
+        return landed;
+    };
+    int uploads = 0;
+    auto publish = [&] {
+        CHECK(lent == pinned);
+        CHECK(residency == std::vector<int32_t>({12, 13, -1, -1}));
+        return ++uploads > 1;
+    };
+    auto prepare = [&] { return prepare_loan_return(lent, blobs, residency, refill, publish); };
+    CHECK(prepare() == LoanPath::Failed);
+    CHECK(uploads == 0 && lent == original && residency == std::vector<int32_t>(4, -1));
+
+    landed = true;
+    CHECK(prepare() == LoanPath::Failed);
+    CHECK(uploads == 1 && lent == pinned);
+    CHECK(residency == std::vector<int32_t>({12, 13, -1, -1}));
+    lent = original;
+    residency.assign(4, -1);
+    CHECK(prepare() == LoanPath::Async);
+    CHECK(lent == pinned && copies == 3 && uploads == 2);
+    if (lent != pinned) return;
+
+    LoanReturnState state;
+    state.begin(lent, residency.size());
+    CHECK(state.reserves(2) && state.reserves(3) && !state.reserves(0) && !state.reserves(1));
+    auto fill = [&](int32_t expert, int32_t, const uint8_t* blob) { return blob == bytes + expert; };
+    CHECK(state.copy_batch(blobs, fill));
+    FakeLoanEvents events{{LoanEvent::Pending}};
+    auto upload = [] { return true; };
+    CHECK(!state.finish(false, events, residency, upload));
+    CHECK(residency == std::vector<int32_t>({12, 13, -1, -1}));
+    CHECK(state.finish(true, events, residency, upload) == pinned.size());
+    CHECK(residency == std::vector<int32_t>({12, 13, 11, 10}));
+
+    residency.assign(4, -1);
+    CHECK(prepare() == LoanPath::Async);
+    lent = other;
+    CHECK(prepare() == LoanPath::Sync);
+    CHECK(lent == other && copies == 3 && uploads == 2);
+}
+
 struct Outcome {
     bool reads_lent_slot = false;   // a trade copied from a slot of the loan still out
     bool table_ok = true;           // after the trades and the new loan
@@ -207,6 +261,7 @@ Cache random_cache(int32_t layers, int32_t n, int32_t slots) {
 }  // namespace
 
 int main() {
+    mixed_loan_return();
     // the split: the entries the next loan takes again, and the rest, in their order
     {
         const std::vector<LentEntry> lent = {{3, 90}, {7, 40}, {1, 75}, {9, 60}};

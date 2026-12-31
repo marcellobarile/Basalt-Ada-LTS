@@ -138,7 +138,7 @@ bool PromptRead::refill(std::string& e) {
     return true;
 }
 
-bool Engine::begin_loan_return(PfPart& p, const std::vector<uint32_t>& hist) {
+LoanPath Engine::begin_loan_return(PfPart& p, const std::vector<uint32_t>& hist, std::string& e) {
     // Only the doorbell path is known to send a temporarily missing expert to the CPU. A multi-slot server
     // takes the async return too, but every window then waits for the return's full publication before it
     // routes (batch.cpp, solo.cpp), so no window sees a temporarily missing expert.
@@ -148,26 +148,36 @@ bool Engine::begin_loan_return(PfPart& p, const std::vector<uint32_t>& hist) {
         turns || !stages.empty() || peer.valid() || !xpeers.empty() || !ver.loan_cpu_misses() ||
         d_res == nullptr || p.cache != &xcache || p.own != nullptr || p.lent.empty() ||
         srcp != &src || ba_job || xq_stage != 0 || !pending.empty() || job.state.active() || job.residency_pending)
-        return false;
+        return LoanPath::Sync;
 
-    auto entries = p.lent;
-    order_loan_return(entries, hist, prof_rank);
     // The order of unclaimed entries can change between batches. Keep each source keyed by expert.
     std::vector<const uint8_t*> blobs(host_res.size());
-    for (const auto& [expert, slot] : entries) {
+    for (const auto& [expert, slot] : p.lent) {
+        if (xcache.device_slot(slot) == nullptr || host_res[(size_t) expert] != basalt::core::kNotResident)
+            return LoanPath::Sync;
         const int64_t layer = expert / g.n_expert, id = expert % g.n_expert;
-        const uint8_t* blob = src.resident_blob(layer, id);
-        if (blob == nullptr || !src.pinned(layer, id) || xcache.device_slot(slot) == nullptr ||
-            host_res[(size_t) expert] != basalt::core::kNotResident)
-            return false;   // pageable or file-backed copies keep the synchronous path
-        blobs[(size_t) expert] = blob;
+        if (src.pinned(layer, id)) blobs[(size_t) expert] = src.resident_blob(layer, id);
+        if (!blobs[(size_t) expert] && o.batch > 1) return LoanPath::Sync;
     }
 
     const basalt::core::OnDevice on(0);
+    auto refill = [&](const std::vector<LentEntry>& other) {
+        return xcache.refill_queued(src, other, e) && xcache.sync_queued(e, true);
+    };
+    auto publish = [&] {
+        // A partial loan no longer covers the layout, even if the upload or worker startup fails.
+        p.first_now = -1;
+        job.residency_pending = true;
+        return finish_loan_return(true, e);
+    };
+    const auto path = prepare_loan_return(p.lent, blobs, host_res, refill, publish);
+    if (path != LoanPath::Async) return path;
+    auto entries = p.lent;
+    order_loan_return(entries, hist, prof_rank);
     if (job.stream == nullptr) {
         if (cudaStreamCreateWithFlags(&job.stream, cudaStreamNonBlocking) != cudaSuccess) {
             (void) cudaGetLastError();
-            return false;
+            return LoanPath::Sync;
         }
     }
     const size_t batches = (entries.size() + kLoanReturnBatch - 1) / kLoanReturnBatch;
@@ -176,7 +186,7 @@ bool Engine::begin_loan_return(PfPart& p, const std::vector<uint32_t>& hist) {
         cudaEvent_t event = nullptr;
         if (cudaEventCreateWithFlags(&event, cudaEventDisableTiming | cudaEventBlockingSync) != cudaSuccess) {
             (void) cudaGetLastError();
-            return false;
+            return LoanPath::Sync;
         }
         job.events.push_back(event);
     }
@@ -191,12 +201,12 @@ bool Engine::begin_loan_return(PfPart& p, const std::vector<uint32_t>& hist) {
         });
     } catch (const std::system_error&) {
         job.state.clear();
-        return false;
+        return LoanPath::Sync;
     }
     p.lent.clear();
     p.lent_chunk = 0;
     basalt::log::info("basalt batch", "async loan return: %zu slots, batch %zu", job.state.entries.size(), kLoanReturnBatch);
-    return true;
+    return LoanPath::Async;
 }
 
 void Engine::copy_loan_batches(const std::vector<const uint8_t*>& blobs) {
@@ -926,7 +936,8 @@ bool PromptRead::finish(const std::vector<uint32_t>& hist, std::string& e, bool 
             }
         }
     }
-    if (!(rt_.pf_parts.size() == 1 && rt_.begin_loan_return(rt_.pf_parts[0], hist)) && !refill(e)) return false;
+    const auto path = rt_.pf_parts.size() == 1 ? rt_.begin_loan_return(rt_.pf_parts[0], hist, e) : LoanPath::Sync;
+    if (path == LoanPath::Failed || (path == LoanPath::Sync && !refill(e))) return false;
     rt_.loan_part_complete_ = false;
     // a read's own memory goes back: the elastic KV prices its ceiling on the free VRAM, so between requests it must not hold any
     if (release_own && !rt_.keep_own_)
