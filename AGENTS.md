@@ -56,6 +56,7 @@ mandatory for agents.
   `pytest tools/test_release_manifest.py tools/test_release_bench.py` passing. Keep `version-ada-lts.txt` pure LF and
   matching the `Basalt-Ada-LTS-v*` tag format.
 - **Prevent duplicate work.** Check open issues and PRs before opening a new one.
+- **Keep the model registry synchronized.** When adding a row to `src/models/registry_table.cpp`, update `shapes[]` in `tests/program/model_registry_test.cpp`, `MODELS` in `tools/check_benchmarks.py`, `docs/models/models.json` and `docs/models/index.md`. Place specific `hf_config` matches before the fallback for identical shapes. Run `tools/test_model_registry.py` and `tools/test_model_metadata.py`.
 - **No amends, no force-pushes.** Always make new commits.
 - **PR merges.** Use rebase and merge for larger commits so commit titles stay intact; squash is fine for small fixes.
 - **Keep changes public-ready.** Do not push, tag, or publish releases without maintainer approval.
