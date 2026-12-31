@@ -115,6 +115,16 @@ struct DraftState {
         tree_offered = 0;
     }
 
+    /// Ends a draft pass: records the block's drafts. Only a lone session's graph pass (draft_solo) built a tree here. The
+    /// other passes set tree_ready themselves, and a sampled or grammar request must keep it false: its tree is unwritten.
+    void finish_offer(int drafts, bool solo) {
+        pending = drafts;
+        if (solo) tree_ready = true;
+    }
+
+    /// The drafts a ready tree offers, at most max_n: its nodes after the root. An empty tree offers none, never -1.
+    int tree_drafts(int max_n) const { return std::max(0, std::min({tree_h->n_nodes, max_n + 1, pending + 1}) - 1); }
+
     void clear_drafts() {   // rewind/note_reset: an offered tree or sampled chain belongs to the old context
         clear_offer();
         drawn_ready = false;

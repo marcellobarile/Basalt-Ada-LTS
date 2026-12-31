@@ -119,6 +119,19 @@ int main() {
         check(r.ds.from == 6000 && r.ds.end == 6000, "nor does a position past the last row");
     }
     {
+        basalt::kernels::DraftTree tree{};   // as a sampled request leaves it: never written
+        DraftState ds;
+        ds.tree_h = &tree;
+        ds.finish_offer(7, false);
+        check(ds.pending == 7 && !ds.tree_ready, "a sampled or grammar request's pass offers its path, not an unwritten tree");
+        ds.finish_offer(7, true);
+        check(ds.tree_ready && ds.tree_drafts(7) == 0, "an empty tree offers no drafts, not a negative count");
+        tree.n_nodes = 8;
+        check(ds.tree_drafts(7) == 7 && ds.tree_drafts(3) == 3, "a full tree offers its nodes after the root, up to the ask");
+        ds.finish_offer(2, true);
+        check(ds.tree_drafts(7) == 2, "and no more than the block drafted");
+    }
+    {
         check(can_graph_draft(0, 1, kWindow) && can_graph_draft(0, 3 * kWindow, kWindow),
               "over the whole text a block replays at any position");
         check(can_graph_draft(100, 99 + kWindow, kWindow) && !can_graph_draft(101, 99 + kWindow, kWindow),
