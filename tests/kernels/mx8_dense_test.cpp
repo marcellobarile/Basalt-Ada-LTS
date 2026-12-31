@@ -17,6 +17,7 @@
 #include <cuda_fp8.h>
 #include <cuda_runtime.h>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -24,6 +25,7 @@
 #include <cstring>
 #include <random>
 #include <string>
+#include <utility>
 #include <vector>
 namespace mx = basalt::prefill::mxfp8;
 namespace {
@@ -33,6 +35,29 @@ void ck(cudaError_t e, const char* what) {
         std::fprintf(stderr, "mx8_dense_test: CUDA error (%s): %s\n", what, cudaGetErrorString(e));
         std::exit(1);
     }
+}
+// The median time of one call of `f_old` and of `f_new`, in microseconds, over `reps` calls each.
+// An idle GPU drops its clocks and needs time under load, not a number of calls, to raise them. The parity checks
+// before a timing leave the GPU idle, so `f_old` first runs for one second. The median ignores single slow calls.
+std::pair<double, double> timed_pair_us(int reps, const auto& f_old, const auto& f_new) {
+    using clock = std::chrono::steady_clock;
+    for (const auto end = clock::now() + std::chrono::seconds(1); clock::now() < end;)
+        f_old(), ck(cudaDeviceSynchronize(), "warm-up");
+    const auto median_us = [&](const auto& f) {
+        std::vector<cudaEvent_t> ev((size_t) reps + 1);
+        for (auto& e : ev) ck(cudaEventCreate(&e), "event");
+        for (int i = 0; i < 3; ++i) f();
+        ck(cudaEventRecord(ev[0]), "record");
+        for (int i = 1; i <= reps; ++i) f(), ck(cudaEventRecord(ev[(size_t) i]), "record");
+        ck(cudaEventSynchronize(ev.back()), "event sync");
+        std::vector<float> ms((size_t) reps);
+        for (size_t i = 0; i < ms.size(); ++i) ck(cudaEventElapsedTime(&ms[i], ev[i], ev[i + 1]), "elapsed");
+        for (auto& e : ev) cudaEventDestroy(e);
+        std::nth_element(ms.begin(), ms.begin() + reps / 2, ms.end());
+        return 1000.0 * ms[(size_t) reps / 2];
+    };
+    const double us_old = median_us(f_old);
+    return {us_old, median_us(f_new)};
 }
 struct Shape {
     const char* name;
@@ -382,25 +407,12 @@ int run(bool bench_full) {
         }
 
         // Compact microbench timing (included in both default run and --bench)
-        cudaEvent_t e0 = nullptr, e1 = nullptr;
-        ck(cudaEventCreate(&e0), "ev0");
-        ck(cudaEventCreate(&e1), "ev1");
         const int reps = bench_full ? 15 : 6;
         for (int64_t T : bench_m) {
             for (int bf = (bench_full ? 0 : 1); bf < 2; ++bf) {
                 mx::quantize_f16(b.x, T, s.K, s.K, b.act, nullptr);
-                const auto time_us = [&](auto&& f) {
-                    for (int i = 0; i < 2; ++i) f();
-                    ck(cudaEventRecord(e0), "rec0");
-                    for (int i = 0; i < reps; ++i) f();
-                    ck(cudaEventRecord(e1), "rec1");
-                    ck(cudaEventSynchronize(e1), "sync ev");
-                    float ms = 0.0f;
-                    ck(cudaEventElapsedTime(&ms, e0, e1), "el");
-                    return 1000.0 * ms / reps;
-                };
-                const double us_old = time_us([&] { per_output(s, b, T, 0, b.y_n1); });
-                const double us_new = time_us([&] { tma_path(s, b, T, bf, 0, b.y_tma); });
+                const auto [us_old, us_new] = timed_pair_us(reps, [&] { per_output(s, b, T, 0, b.y_n1); },
+                                                            [&] { tma_path(s, b, T, bf, 0, b.y_tma); });
                 const double fl = 2.0 * (double) T * (double) nsum * (double) s.K;
                 if (bf && s.N.size() == 1) {
                     g_old += us_old;
@@ -411,8 +423,6 @@ int run(bool bench_full) {
                             fl / us_old * 1e-6, us_new, fl / us_new * 1e-6, us_old / us_new);
             }
         }
-        cudaEventDestroy(e0);
-        cudaEventDestroy(e1);
         for (size_t i = 0; i < b.w.size(); ++i) {
             cudaFree(b.w[i]);
             cudaFree(b.y_n1[i]);
@@ -556,32 +566,18 @@ int run_relu2_tests(bool bench_full) {
             cudaFree(dxe);
         }
 
-        cudaEvent_t e0 = nullptr, e1 = nullptr;
-        ck(cudaEventCreate(&e0), "r2 ev0");
-        ck(cudaEventCreate(&e1), "r2 ev1");
         const int reps = bench_full ? 20 : 10;
         for (int64_t T : bench_m) {
             const int32_t hb[2] = {0, (int32_t) T};
             ck(cudaMemcpy(d_bounds, hb, 8, cudaMemcpyHostToDevice), "r2b bounds");
             mx::plan_blocks(d_bounds, 1, d_bounds + 2, nullptr);
             mx::quantize_f16(dx, T, s.K, s.K, d_act, nullptr);
-            const auto time_us = [&](auto&& f) {
-                for (int i = 0; i < 3; ++i) f();
-                ck(cudaEventRecord(e0), "r2 rec0");
-                for (int i = 0; i < reps; ++i) f();
-                ck(cudaEventRecord(e1), "r2 rec1");
-                ck(cudaEventSynchronize(e1), "r2 sync ev");
-                float ms = 0.0f;
-                ck(cudaEventElapsedTime(&ms, e0, e1), "r2 el");
-                return 1000.0 * ms / reps;
-            };
-            const double us_old = time_us([&] { run_moe_r2(T); });
-            const double us_new = time_us([&] { mx::dense_relu2_mxfp8(dw, s.N, s.K, d_act, T, kCap, d_got, nullptr); });
+            const auto [us_old, us_new] =
+                timed_pair_us(reps, [&] { run_moe_r2(T); },
+                              [&] { mx::dense_relu2_mxfp8(dw, s.N, s.K, d_act, T, kCap, d_got, nullptr); });
             std::printf("| %-11s | %4lld | %4lld | %5lld | %12.1f | %12.1f | %6.2fx |\n", s.name, (long long) s.N,
                         (long long) s.K, (long long) T, us_old, us_new, us_old / us_new);
         }
-        cudaEventDestroy(e0);
-        cudaEventDestroy(e1);
         cudaFree(dw);
         cudaFree(dx);
         cudaFree(d_act);
@@ -715,33 +711,19 @@ int run_paired_tests(bool bench_full) {
                 }
             }
         }
-        cudaEvent_t e0 = nullptr, e1 = nullptr;
-        ck(cudaEventCreate(&e0), "pe0");
-        ck(cudaEventCreate(&e1), "pe1");
         const int reps = bench_full ? 20 : 10;
         for (int64_t T : bench_m) {
             const int32_t hb[2] = {0, (int32_t) T};
             ck(cudaMemcpy(d_bounds, hb, 8, cudaMemcpyHostToDevice), "pb");
             mx::plan_blocks(d_bounds, 1, d_bounds + 2, nullptr);
             mx::quantize_f16(dx, T, s.K, s.K, d_act, nullptr);
-            const auto time_us = [&](auto&& f) {
-                for (int i = 0; i < 3; ++i) f();
-                ck(cudaEventRecord(e0), "pr0");
-                for (int i = 0; i < reps; ++i) f();
-                ck(cudaEventRecord(e1), "pr1");
-                ck(cudaEventSynchronize(e1), "ps");
-                float ms = 0.0f;
-                ck(cudaEventElapsedTime(&ms, e0, e1), "pel");
-                return 1000.0 * ms / reps;
-            };
-            const double us_old = time_us([&] { run_moe_ref(T); });
             const mx::DenseOut out{dwp, s.N, y_got, s.N};
-            const double us_new = time_us([&] { mx::dense_paired(out, s.K, d_act, T, false, nullptr); });
+            const auto [us_old, us_new] =
+                timed_pair_us(reps, [&] { run_moe_ref(T); },
+                              [&] { mx::dense_paired(out, s.K, d_act, T, false, nullptr); });
             std::printf("| %-12s | %4lld | %4lld | %5lld | %12.1f | %12.1f | %6.2fx |\n", s.name, (long long) s.N,
                         (long long) s.K, (long long) T, us_old, us_new, us_old / us_new);
         }
-        cudaEventDestroy(e0);
-        cudaEventDestroy(e1);
         cudaFree(dw);
         cudaFree(dwp);
         cudaFree(dx);
@@ -757,19 +739,6 @@ std::vector<uint8_t> plane_rows(const void* planes, size_t pitch, size_t at, int
     ck(cudaMemcpy2D(h.data(), pitch, static_cast<const uint8_t*>(planes) + at, pitch, pitch, (size_t) rows,
                     cudaMemcpyDeviceToHost), "plane rows to host");
     return h;
-}
-
-// `f` three times untimed, then its average over `reps` calls, in microseconds
-double timed_us(int reps, const auto& f) {
-    cudaEvent_t e0, e1;
-    ck(cudaEventCreate(&e0), "event"), ck(cudaEventCreate(&e1), "event");
-    for (int i = 0; i < 3; ++i) f();
-    ck(cudaEventRecord(e0), "record");
-    for (int i = 0; i < reps; ++i) f();
-    ck(cudaEventRecord(e1), "record"), ck(cudaEventSynchronize(e1), "event sync");
-    float ms = 0.0f;
-    ck(cudaEventElapsedTime(&ms, e0, e1), "elapsed"), cudaEventDestroy(e0), cudaEventDestroy(e1);
-    return 1000.0 * ms / reps;
 }
 
 struct SwShape {
@@ -959,9 +928,9 @@ int run_swiglu_tests(bool bench_full) {
         for (int64_t T : bench_m) {
             mx::quantize_f16(dx, T, s.K, s.K, d_act, nullptr), run_ref(T, true);   // the plan is set, not timed
             const int reps = bench_full ? 20 : 10;
-            const double us_old = timed_us(reps, [&] { run_ref(T, false); });
-            const double us_new =
-                timed_us(reps, [&] { mx::dense_swiglu_mxfp8(dw, s.F, s.K, d_act, T, d_got, nullptr); });
+            const auto [us_old, us_new] =
+                timed_pair_us(reps, [&] { run_ref(T, false); },
+                              [&] { mx::dense_swiglu_mxfp8(dw, s.F, s.K, d_act, T, d_got, nullptr); });
             const double fl = 4.0 * (double) T * (double) s.F * (double) s.K;   // the gate's and the up's products
             std::printf("| %-12s | %5lld | %4lld | %5lld | %12.1f | %6.1f | %6.1f | %6.1f | %5.2fx |\n", s.name,
                         (long long) s.F, (long long) s.K, (long long) T, us_old, fl / us_old * 1e-6, us_new,
