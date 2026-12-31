@@ -675,6 +675,7 @@ class ListFlags(unittest.TestCase):
         for out, want in (("v0.10.0 (2b6848c5cb)\n", {"version": "0.10.0", "commit": "2b6848c5cb"}),
                           ("v0.10.0 (2b6848c5cb-dirty)\n", {"version": "0.10.0", "commit": "2b6848c5cb-dirty"}),
                           ("v0.10.0\n", {"version": "0.10.0", "commit": None}),      # built outside a git checkout
+                          ("Basalt-Ada-LTS-v0.5.0\n", {"version": "0.5.0", "commit": None}),   # this fork's release name
                           ("basalt\n", None), ("", None)):
             with self.run_engine(out) as run:
                 self.assertEqual(config.engine_build_of("/e/basalt"), want, out)
