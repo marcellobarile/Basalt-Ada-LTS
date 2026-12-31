@@ -230,7 +230,7 @@ private:
     struct LoanEvents;
     bool loan_return_ready_ = false;
     bool loan_part_complete_ = false;   // the batched read and its side consumers drained
-    bool begin_loan_return(PfPart& p, const std::vector<uint32_t>& hist);
+    LoanPath begin_loan_return(PfPart& p, const std::vector<uint32_t>& hist, std::string& e);
     void copy_loan_batches(const std::vector<const uint8_t*>& blobs);
     bool finish_loan_return(bool wait, std::string& e);
     // A prompt read beside decoding slots lends at most this many cache slots, so their experts stay in the

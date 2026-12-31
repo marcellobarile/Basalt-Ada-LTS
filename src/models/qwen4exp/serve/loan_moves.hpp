@@ -36,6 +36,25 @@ void order_loan_return(std::vector<LentEntry>& entries, const std::vector<uint32
 void publish_loan_return(const std::vector<LentEntry>& entries, size_t published, size_t landed,
                          std::vector<int32_t>& residency);
 
+enum class LoanPath { Sync, Async, Failed };
+
+/// Only pinned copies can overlap decode. Keep the whole loan outstanding until
+/// the other copies land, then leave just the pinned entries for the worker.
+/// A failed refill must leave both the loan and the residency table intact.
+template <class Refill, class Upload>
+LoanPath prepare_loan_return(std::vector<LentEntry>& lent, const std::vector<const uint8_t*>& blobs,
+                             std::vector<int32_t>& residency, Refill refill, Upload upload) {
+    std::vector<LentEntry> other;
+    for (const auto& entry : lent)
+        if (!blobs[(size_t) entry.first]) other.push_back(entry);
+    if (other.empty()) return LoanPath::Async;
+    if (other.size() == lent.size()) return LoanPath::Sync;
+    if (!refill(other)) return LoanPath::Failed;
+    publish_loan_return(other, 0, other.size(), residency);
+    std::erase_if(lent, [&](const LentEntry& entry) { return !blobs[(size_t) entry.first]; });
+    return upload() ? LoanPath::Async : LoanPath::Failed;
+}
+
 enum class LoanEvent { Pending, Landed, Failed };
 
 struct LoanReturnState {
