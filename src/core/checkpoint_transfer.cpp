@@ -5,6 +5,7 @@
 #include "basalt/core/on_device.hpp"
 #include "basalt/core/ram_load.hpp"
 #include "basalt/core/region_copy.hpp"
+#include "basalt/platform/checkpoint_copy.hpp"
 #include "basalt/platform/memory.hpp"
 
 #include <cstring>
@@ -343,8 +344,13 @@ bool CheckpointDeferral::finish(std::string& error) {
     if (!dst_) return true;
     const OnDevice on(device_);
     const cudaError_t c = cudaEventSynchronize(landed_);
-    if (c == cudaSuccess)
-        for (const Bounced& b : tail_) std::memcpy(b.host, b.bounce, b.bytes);
+    if (c == cudaSuccess) {
+        for (const Bounced& b : tail_) {
+            platform::for_each_checkpoint_chunk(b.bytes, [&](size_t offset, size_t n) {
+                std::memcpy(b.host + offset, b.bounce + offset, n);
+            });
+        }
+    }
     tail_.clear();
     dst_ = nullptr;
     if (c == cudaSuccess) return true;

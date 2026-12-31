@@ -1,8 +1,8 @@
 // include/basalt/core/checkpoint_transfer.hpp - a conversation checkpoint's running state between the device and the host.
 //
 // Every model's checkpoint is the same job: a set of device regions copied into host bytes when it is taken and back
-// when a request resumes from it.  The host bytes come from the pooled, page-locked blocks of CheckpointBytes
-// (conversation_cache.hpp), so the copies run at link speed and need no staging by the driver.  copy_out and copy_in
+// when a request resumes from it. CheckpointBytes can hold page-locked or pageable blocks. Deferred saves stage
+// pageable bytes through pinned memory when they fit. The synchronous copy_out and copy_in functions
 // issue one async copy per region of a model's state (a ring and a compressor per layer) and synchronize once; a
 // deferred save gathers the regions into one device buffer and copies each segment to the host from there.
 //
@@ -52,7 +52,8 @@ bool running_copy_in(const RunningState& rs, const uint8_t* host, std::string& e
 /// once; the spare then moves to the host on a side stream while the caller carries on.  Nothing may read, move-from or
 /// free the segments' host bytes before finish() has returned true.  One save is in flight at a time: save() finishes the
 /// previous one.  Host bytes that are not page-locked go through a single pinned bounce buffer and are copied on by
-/// finish(); a save with more of them than the bounce buffer holds is made at once.
+/// finish(). Large Windows copies run in parallel and complete before finish() returns.
+/// A save with more pageable bytes than the bounce buffer holds is made at once.
 class CheckpointDeferral {
 public:
     static constexpr size_t kBounceBytes = size_t(1) << 20;
