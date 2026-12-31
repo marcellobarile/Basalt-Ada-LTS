@@ -15,6 +15,8 @@ mandatory for agents.
 ### 1. Upstream Intake & `sm_89` Correctness Gate
 - **Never merge upstream blindly.** Upstream Basalt primarily targets `sm_90+`/Blackwell. Treat every upstream sync or
   cherry-pick as untrusted until audited on `sm_89`.
+- **Preserve our better fixes.** When upstream brings a fix similar to one this fork already has, compare the two. If
+  ours is better, keep ours and do not overwrite it with the upstream version.
 - **Audit every architecture boundary.** When a diff touches CUDA kernels, PTX helpers, or `verify/` runtime code,
   inspect every `__CUDA_ARCH__ >= 900`, `BASALT_CUDA_CC >= 90`, and `major >= 9` guard (including `ptx_async.cuh`,
   heads, MoE tiles, GDN/attention fallbacks, and stream setup). Verify that `sm_89` fallback kernels still match any
