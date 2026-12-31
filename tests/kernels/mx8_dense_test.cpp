@@ -976,7 +976,7 @@ int run_swiglu_tests(bool bench_full) {
 
 int main(int argc, char** argv) {
 #if BASALT_CUDA_CC < 100
-    alignas(16) uint8_t w[16], dst[16];
+    alignas(16) uint8_t w[16]{}, dst[16]{};
     const mx::DenseOut o{w, 3072, dst, 3072};
     if (mx::dense_swiglu_fits(3072, w, 6144, dst)) {
         std::printf("FAIL: fused SwiGLU is accepted below sm_100\n");
